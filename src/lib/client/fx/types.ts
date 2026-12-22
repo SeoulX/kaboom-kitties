@@ -18,6 +18,7 @@ export type FxKind =
   | "nope"
   | "shuffle"
   | "favor"
+  | "skip"
   | "comboDouble"
   | "comboTriple"
   | "turnStart"

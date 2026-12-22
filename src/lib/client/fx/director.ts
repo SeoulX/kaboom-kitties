@@ -14,7 +14,7 @@ export interface FxViewInput {
   currentPlayerId: string | null;
   discardTop: { id: string; type: CardType } | null;
   discard: { id: string; type: CardType }[];
-  players: { id: string; alive: boolean }[];
+  players: { id: string; alive: boolean; name: string }[];
 }
 
 export interface FxSnapshot {
@@ -26,7 +26,9 @@ export interface FxSnapshot {
   status: string;
   alive: number;
   currentId: string | null;
+  currentName: string | null;
   winnerId: string | null;
+  players: { id: string; alive: boolean; name: string }[];
 }
 
 export function snapshotOf(version: number, view: FxViewInput): FxSnapshot {
@@ -39,7 +41,9 @@ export function snapshotOf(version: number, view: FxViewInput): FxSnapshot {
     status: view.status,
     alive: view.players.filter((p) => p.alive).length,
     currentId: view.currentPlayerId,
+    currentName: view.players.find((p) => p.id === view.currentPlayerId)?.name ?? null,
     winnerId: view.winnerId,
+    players: view.players.map((p) => ({ id: p.id, alive: p.alive, name: p.name })),
   };
 }
 
@@ -54,7 +58,16 @@ export function deriveFxEvents(prev: FxSnapshot, next: FxSnapshot, meId: string)
 
   // Elimination (someone exploded) takes precedence over a plain defuse resolve.
   if (next.alive < prev.alive) {
-    out.push({ id: `boom:${next.version}`, kind: "eliminated", priority: "cinematic", ttl: 2600 });
+    const goneId = prev.players.find((p) => p.alive && !next.players.find((n) => n.id === p.id)?.alive)?.id;
+    const goneName = next.players.find((p) => p.id === goneId)?.name ?? null;
+    out.push({
+      id: `boom:${next.version}`,
+      kind: "eliminated",
+      priority: "cinematic",
+      ttl: 2600,
+      targetName: goneName ?? undefined,
+      mine: goneId === meId,
+    });
   } else if (prev.status === "AWAITING_DEFUSE" && next.status !== "AWAITING_DEFUSE") {
     out.push({ id: `defuse:${next.version}`, kind: "defused", priority: "cinematic", ttl: 2200 });
   }
@@ -75,8 +88,17 @@ export function deriveFxEvents(prev: FxSnapshot, next: FxSnapshot, meId: string)
       out.push({ id: `triple:${next.discardId}`, kind: "comboTriple", priority: "cinematic", ttl: 2400, cardType: t, mine });
     } else if (t && t !== "EXPLODING_KITTEN") {
       const kind =
-        t === "SHUFFLE" ? "shuffle" : t === "NOPE" ? "nope" : t === "FAVOR" ? "favor" : "cardPlayed";
-      const cinematic = t === "SHUFFLE" || t === "NOPE" || t === "ATTACK" || t === "FAVOR";
+        t === "SHUFFLE"
+          ? "shuffle"
+          : t === "NOPE"
+            ? "nope"
+            : t === "FAVOR"
+              ? "favor"
+              : t === "SKIP"
+                ? "skip"
+                : "cardPlayed";
+      const cinematic =
+        t === "SHUFFLE" || t === "NOPE" || t === "ATTACK" || t === "FAVOR" || t === "SKIP";
       out.push({
         id: `play:${next.discardId}`,
         kind,
@@ -98,8 +120,21 @@ export function deriveFxEvents(prev: FxSnapshot, next: FxSnapshot, meId: string)
     });
   }
 
-  if (next.currentId === meId && prev.currentId !== meId && next.status === "IN_PROGRESS") {
-    out.push({ id: `turn:${next.version}`, kind: "turnStart", priority: "ambient", ttl: 900 });
+  // A turn handed off to someone (anyone): a short "PLAYER'S TURN" intro.
+  if (
+    next.currentId &&
+    next.currentId !== prev.currentId &&
+    next.status === "IN_PROGRESS" &&
+    prev.status !== "FINISHED"
+  ) {
+    out.push({
+      id: `turn:${next.currentId}:${next.version}`,
+      kind: "turnStart",
+      priority: "ambient",
+      ttl: 1300,
+      byName: next.currentName ?? undefined,
+      mine: next.currentId === meId,
+    });
   }
 
   return out;

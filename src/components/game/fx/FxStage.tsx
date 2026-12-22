@@ -27,7 +27,22 @@ function Cinematic({ e }: { e: FxEvent }) {
       <>
         <RedFlash />
         <ImpactBurst color="#FF6B6B" size={460} />
-        <FloatingText text="BOOM!" className="text-ekred" size="text-8xl" />
+        <motion.div
+          initial={{ scale: 0.6, opacity: 0 }}
+          animate={{ scale: [0.6, 1.15, 1], opacity: 1 }}
+          transition={{ duration: 0.5 }}
+          className="relative z-10 flex flex-col items-center gap-1"
+        >
+          <p
+            className="font-display text-7xl font-black uppercase text-ekred"
+            style={{ WebkitTextStroke: "2px #252525" }}
+          >
+            Boom!
+          </p>
+          <p className="font-display text-2xl font-black uppercase text-ivory drop-shadow-[0_2px_0_rgba(37,37,37,0.9)]">
+            {e.mine ? "You have been eliminated!" : `${e.targetName ?? "A player"} is out!`}
+          </p>
+        </motion.div>
       </>
     );
   }
@@ -98,6 +113,17 @@ function Cinematic({ e }: { e: FxEvent }) {
         />
         <TransferCard toMe={!!e.mine} />
       </>
+    );
+  }
+  if (e.kind === "skip") {
+    return (
+      <CutIn
+        img={CARD_VISUALS.SKIP.img}
+        title="Skip!"
+        subtitle="Not this turn"
+        color={CARD_VISUALS.SKIP.accent}
+        from="right"
+      />
     );
   }
   if (e.kind === "comboDouble") {
@@ -199,17 +225,15 @@ export function FxStage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [current, skipAll, dismissCurrent]);
 
+  // A short "PLAYER'S TURN" intro banner (ambient, non-blocking).
+  const turnBanner = ambient.filter((e) => e.kind === "turnStart").at(-1) ?? null;
+
   return (
     <>
-      {/* Ambient, non-blocking effects (card plays, turn start). */}
+      {/* Ambient card-play labels, non-blocking. */}
       <div className="pointer-events-none fixed inset-x-0 top-[28%] z-30 flex flex-col items-center gap-1">
         <AnimatePresence>
           {ambient.map((e) => {
-            if (e.kind === "turnStart") {
-              return (
-                <FloatingText key={e.id} text="Your turn" className="text-ekgreen" size="text-3xl" />
-              );
-            }
             if (e.kind === "cardPlayed") {
               return <FloatingText key={e.id} text={labelOf(e)} className="text-ink" size="text-2xl" />;
             }
@@ -217,6 +241,34 @@ export function FxStage() {
           })}
         </AnimatePresence>
       </div>
+
+      {/* Turn intro: "YOUR TURN!" / "NAME'S TURN" banner (non-blocking). */}
+      <AnimatePresence>
+        {turnBanner ? (
+          <motion.div
+            key={turnBanner.id}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="pointer-events-none fixed inset-0 z-30 grid place-items-center"
+          >
+            <motion.div
+              initial={{ scale: 0.8, y: 14, rotate: -2 }}
+              animate={{ scale: 1, y: 0, rotate: 0 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 320, damping: 18 }}
+              className="rounded-2xl border-[4px] border-ink bg-ivory/95 px-9 py-3 cartoon-shadow"
+            >
+              <p
+                className="font-display text-4xl font-black uppercase sm:text-5xl"
+                style={{ color: turnBanner.mine ? "#6BCB77" : "#252525", WebkitTextStroke: "1px #252525" }}
+              >
+                {turnBanner.mine ? "Your Turn!" : `${turnBanner.byName ?? "Player"}'s Turn`}
+              </p>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       {/* Cinematic layer: dim backdrop, a tap/hold skip layer, content, skip-all. */}
       <AnimatePresence>
@@ -273,6 +325,8 @@ function reducedLabel(e: FxEvent): string {
       return "Nope";
     case "shuffle":
       return "Shuffle";
+    case "skip":
+      return "Skip";
     case "comboDouble":
       return "Double Trouble";
     case "comboTriple":
