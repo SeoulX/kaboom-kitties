@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { FastForward } from "lucide-react";
 import { useFx } from "@/lib/client/fx/FxProvider";
@@ -165,6 +165,40 @@ export function FxStage() {
     return () => clearTimeout(t);
   }, [current, reducedMotion, dismissCurrent, shake]);
 
+  // Tap to skip the current cinematic; press and hold to fast-forward the queue.
+  const ff = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stopFF = useCallback(() => {
+    if (ff.current) {
+      clearInterval(ff.current);
+      ff.current = null;
+    }
+  }, []);
+  const startFF = useCallback(() => {
+    dismissCurrent(); // a quick tap skips exactly one
+    stopFF();
+    ff.current = setInterval(dismissCurrent, 200); // holding drains the rest
+  }, [dismissCurrent, stopFF]);
+  useEffect(() => {
+    if (!current) stopFF(); // layer unmounted mid-hold: don't leak the interval
+    return stopFF;
+  }, [current, stopFF]);
+
+  // Keyboard: Esc clears the queue, Space/Enter advances one.
+  useEffect(() => {
+    if (!current) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        skipAll();
+      } else if (ev.key === " " || ev.key === "Enter") {
+        ev.preventDefault();
+        dismissCurrent();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [current, skipAll, dismissCurrent]);
+
   return (
     <>
       {/* Ambient, non-blocking effects (card plays, turn start). */}
@@ -184,7 +218,7 @@ export function FxStage() {
         </AnimatePresence>
       </div>
 
-      {/* Cinematic layer: dim backdrop (clicks pass through), content, skip. */}
+      {/* Cinematic layer: dim backdrop, a tap/hold skip layer, content, skip-all. */}
       <AnimatePresence>
         {current ? (
           <motion.div
@@ -194,18 +228,32 @@ export function FxStage() {
             exit={{ opacity: 0 }}
             className="pointer-events-none fixed inset-0 z-40 grid place-items-center"
           >
-            {!reducedMotion ? (
-              <div className="absolute inset-0 bg-black/30" />
-            ) : null}
-            <div className="relative grid place-items-center">
+            {!reducedMotion ? <div className="absolute inset-0 bg-black/30" /> : null}
+            {/* Transparent tap/hold catcher (content above is pointer-events-none). */}
+            <div
+              className="pointer-events-auto absolute inset-0"
+              onPointerDown={startFF}
+              onPointerUp={stopFF}
+              onPointerLeave={stopFF}
+              onPointerCancel={stopFF}
+              role="button"
+              tabIndex={-1}
+              aria-label="Tap to skip effect, hold to fast-forward"
+            />
+            <div className="pointer-events-none relative grid place-items-center">
               {reducedMotion ? <FloatingText text={reducedLabel(current)} /> : <Cinematic e={current} />}
             </div>
-            <button
-              onClick={skipAll}
-              className="pointer-events-auto absolute bottom-6 right-6 inline-flex items-center gap-1.5 rounded-full border-[3px] border-ink bg-ivory px-4 py-1.5 font-display text-sm font-bold cartoon-shadow"
-            >
-              <FastForward className="h-4 w-4" /> Skip
-            </button>
+            <div className="pointer-events-none absolute bottom-6 right-6 flex flex-col items-end gap-1">
+              <button
+                onClick={skipAll}
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border-[3px] border-ink bg-ivory px-4 py-1.5 font-display text-sm font-bold cartoon-shadow"
+              >
+                <FastForward className="h-4 w-4" /> Skip all
+              </button>
+              <span className="hidden select-none text-[11px] font-semibold text-ivory/80 drop-shadow-[0_1px_0_rgba(37,37,37,0.8)] sm:block">
+                tap to skip · hold to fast-forward
+              </span>
+            </div>
           </motion.div>
         ) : null}
       </AnimatePresence>

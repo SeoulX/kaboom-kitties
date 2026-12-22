@@ -74,22 +74,24 @@ export function CutIn({
       <div className={`relative flex items-center ${from === "right" ? "flex-row-reverse" : ""}`}>
         <div
           ref={portrait}
-          className="relative h-[46vh] w-[32vh] overflow-hidden rounded-3xl border-[5px] border-ink cartoon-shadow"
+          className="relative h-[32vh] w-[23vh] overflow-hidden rounded-2xl border-4 border-ink cartoon-shadow sm:h-[46vh] sm:w-[32vh] sm:rounded-3xl sm:border-[5px]"
           style={{ background: color }}
         >
           <Image src={img} alt="" fill sizes="340px" className="scale-110 object-cover" />
         </div>
         <div
           ref={banner}
-          className={`${from === "right" ? "origin-right -mr-6 rounded-l-2xl border-r-0" : "origin-left -ml-6 rounded-r-2xl border-l-0"} border-[5px] border-ink bg-ivory px-7 py-4`}
+          className={`${from === "right" ? "origin-right -mr-4 rounded-l-2xl border-r-0 sm:-mr-6" : "origin-left -ml-4 rounded-r-2xl border-l-0 sm:-ml-6"} border-4 border-ink bg-ivory px-4 py-3 sm:border-[5px] sm:px-7 sm:py-4`}
         >
           <p
-            className="font-display text-5xl font-black uppercase leading-none"
+            className="font-display text-3xl font-black uppercase leading-none sm:text-5xl"
             style={{ color, WebkitTextStroke: "1.5px #252525" }}
           >
             {title}
           </p>
-          {subtitle ? <p className="mt-2 font-display text-lg font-bold text-ink">{subtitle}</p> : null}
+          {subtitle ? (
+            <p className="mt-1.5 font-display text-sm font-bold text-ink sm:mt-2 sm:text-lg">{subtitle}</p>
+          ) : null}
         </div>
       </div>
     </div>

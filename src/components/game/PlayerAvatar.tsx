@@ -21,6 +21,16 @@ const VARIANTS: Variants = {
   eliminated: { rotate: 14, opacity: 0.5, filter: "grayscale(1)", transition: { duration: 0.5 } },
 };
 
+// Reduced-motion: no loops. A single settled pose per mood so state is still legible.
+const STATIC: Variants = {
+  idle: { y: 0, rotate: 0, scale: 1, filter: "grayscale(0)", opacity: 1 },
+  shocked: { scale: 1.08, rotate: 0, opacity: 1 },
+  angry: { rotate: 0, scale: 1.04, opacity: 1 },
+  happy: { y: 0, scale: 1.06, opacity: 1 },
+  victory: { scale: 1.08, rotate: 0, opacity: 1 },
+  eliminated: { rotate: 14, opacity: 0.5, filter: "grayscale(1)" },
+};
+
 export function PlayerAvatar({
   name,
   faceIndex,
@@ -32,6 +42,7 @@ export function PlayerAvatar({
   connected = true,
   size = 76,
   me = false,
+  reduced = false,
 }: {
   name: string;
   faceIndex: number;
@@ -43,11 +54,12 @@ export function PlayerAvatar({
   connected?: boolean;
   size?: number;
   me?: boolean;
+  reduced?: boolean;
 }) {
   return (
     <div className="flex flex-col items-center gap-1">
       <motion.div
-        variants={VARIANTS}
+        variants={reduced ? STATIC : VARIANTS}
         animate={mood}
         className={`relative overflow-hidden rounded-full border-[4px] cartoon-shadow ${
           isTurn ? "border-ekyellow ring-4 ring-ekyellow/50" : "border-ink"

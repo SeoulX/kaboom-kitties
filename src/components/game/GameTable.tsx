@@ -262,6 +262,7 @@ export function GameTable({
             isTurn={view.currentPlayerId === p.id}
             mood={moodOf(p)}
             connected={p.connected}
+            reduced={reducedMotion}
           />
         ))}
       </div>
@@ -277,6 +278,7 @@ export function GameTable({
             isTurn={isMyTurn}
             mood={moodOf(meP)}
             size={92}
+            reduced={reducedMotion}
           />
         </div>
       ) : null}
@@ -305,8 +307,8 @@ export function GameTable({
                   <motion.div
                     key={drawFx}
                     initial={{ y: 0, x: 0, rotate: 0, scale: 1, opacity: 1 }}
-                    animate={{ y: -90, x: 60, rotate: 10, scale: 0.72, opacity: 0 }}
-                    transition={{ duration: 0.5, ease: "easeOut" }}
+                    animate={reducedMotion ? { opacity: 0 } : { y: -90, x: 60, rotate: 10, scale: 0.72, opacity: 0 }}
+                    transition={{ duration: reducedMotion ? 0.2 : 0.5, ease: "easeOut" }}
                     className="pointer-events-none absolute inset-0"
                   >
                     <PlayingCard faceDown size="lg" />
@@ -325,9 +327,9 @@ export function GameTable({
                   {/* Each newly played card is tossed in from the lower left. */}
                   <motion.div
                     key={view.discardTop.id}
-                    initial={{ y: 440, x: 0, rotate: -8, scale: 1.3, opacity: 0 }}
+                    initial={reducedMotion ? { opacity: 0 } : { y: 440, x: 0, rotate: -8, scale: 1.3, opacity: 0 }}
                     animate={{ y: 0, x: 0, rotate: 0, scale: 1, opacity: 1 }}
-                    transition={{ type: "spring", stiffness: 260, damping: 22 }}
+                    transition={reducedMotion ? { duration: 0.2 } : { type: "spring", stiffness: 260, damping: 22 }}
                     className="absolute inset-0"
                   >
                     <PlayingCard type={view.discardTop.type} size="lg" />
@@ -449,13 +451,20 @@ export function GameTable({
               <p className="mb-5 flex items-center gap-2 font-display text-3xl font-black uppercase text-ekpurple drop-shadow-[0_3px_0_rgba(37,37,37,0.35)]">
                 <Eye className="h-7 w-7" /> See the Future
               </p>
-              <div className="flex items-end gap-5" style={{ perspective: 1000 }}>
+              <div
+                className="flex origin-top scale-[0.72] items-end gap-5 sm:scale-100"
+                style={{ perspective: 1000 }}
+              >
                 {future.map((t, i) => (
                   <motion.div
                     key={i}
-                    initial={{ rotateY: 180, y: 40, opacity: 0 }}
-                    animate={{ rotateY: 0, y: 0, opacity: 1 }}
-                    transition={{ delay: 0.15 + i * 0.2, type: "spring", stiffness: 220, damping: 18 }}
+                    initial={reducedMotion ? { opacity: 0 } : { rotateY: 180, y: 40, opacity: 0 }}
+                    animate={reducedMotion ? { opacity: 1 } : { rotateY: 0, y: 0, opacity: 1 }}
+                    transition={
+                      reducedMotion
+                        ? { duration: 0.2 }
+                        : { delay: 0.15 + i * 0.2, type: "spring", stiffness: 220, damping: 18 }
+                    }
                     style={{ transformStyle: "preserve-3d" }}
                   >
                     <PlayingCard type={t} size="lg" />
