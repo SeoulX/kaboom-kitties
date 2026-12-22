@@ -6,11 +6,11 @@ import { FastForward } from "lucide-react";
 import { useFx } from "@/lib/client/fx/FxProvider";
 import type { FxEvent } from "@/lib/client/fx/types";
 import { CARD_VISUALS } from "../card-art";
+import { CutIn } from "./CutIn";
 import {
   Confetti,
   FloatingText,
   ImpactBurst,
-  MagicCircle,
   RedFlash,
   ShuffleVortex,
   Sparkles,
@@ -34,16 +34,27 @@ function Cinematic({ e }: { e: FxEvent }) {
     return (
       <>
         <Vignette />
-        <FloatingText text="Exploding Creature!" className="text-ekred" size="text-5xl" />
+        <CutIn
+          img={CARD_VISUALS.EXPLODING_KITTEN.img}
+          title="Exploding Creature"
+          subtitle="The fuse is lit..."
+          color={CARD_VISUALS.EXPLODING_KITTEN.accent}
+          from="right"
+        />
       </>
     );
   }
   if (e.kind === "defused") {
     return (
       <>
-        <MagicCircle color="#6BCB77" size={320} />
         <Sparkles color="#6BCB77" />
-        <FloatingText text="Defused!" className="text-ekgreen" />
+        <CutIn
+          img={CARD_VISUALS.DEFUSE.img}
+          title="Defuse!"
+          subtitle="Safety Cat saves the day"
+          color={CARD_VISUALS.DEFUSE.accent}
+          from="left"
+        />
       </>
     );
   }
@@ -64,24 +75,43 @@ function Cinematic({ e }: { e: FxEvent }) {
     return (
       <>
         <ShuffleVortex />
-        <FloatingText text="Shuffle!" className="text-ekpurple" />
+        <CutIn
+          img={CARD_VISUALS.SHUFFLE.img}
+          title="Shuffle!"
+          subtitle="Fate reshuffled"
+          color={CARD_VISUALS.SHUFFLE.accent}
+          from="left"
+        />
       </>
     );
   }
+  if (e.kind === "favor") {
+    return (
+      <CutIn
+        img={CARD_VISUALS.FAVOR.img}
+        title="Favor!"
+        subtitle="Hand one over"
+        color={CARD_VISUALS.FAVOR.accent}
+        from="right"
+      />
+    );
+  }
   if (e.kind === "comboDouble") {
+    const v = e.cardType ? CARD_VISUALS[e.cardType] : CARD_VISUALS.CAT_COOL;
     return (
       <>
         <Sparkles />
-        <FloatingText text="Double Trouble!" className="text-ekyellow" />
+        <CutIn img={v.img} title="Double Trouble!" subtitle="Steal a card" color="#FFC93C" from="left" />
       </>
     );
   }
   if (e.kind === "comboTriple") {
+    const v = e.cardType ? CARD_VISUALS[e.cardType] : CARD_VISUALS.CAT_COOL;
     return (
       <>
-        <ImpactBurst color="#C780FA" size={420} />
+        <ImpactBurst color="#C780FA" size={440} />
         <Sparkles color="#C780FA" />
-        <FloatingText text="Triple Cat Combo!" className="text-ekpink" size="text-5xl" />
+        <CutIn img={v.img} title="Triple Cat Combo!" subtitle="Name your prize" color="#E84A91" from="left" />
       </>
     );
   }
@@ -103,8 +133,13 @@ function Cinematic({ e }: { e: FxEvent }) {
     return (
       <>
         <RedFlash />
-        <ImpactBurst color="#FF9F45" size={400} />
-        <FloatingText text="Attack!" className="text-ekorange" />
+        <CutIn
+          img={CARD_VISUALS.ATTACK.img}
+          title="Attack!"
+          subtitle="Take two turns, sucker"
+          color={CARD_VISUALS.ATTACK.accent}
+          from="left"
+        />
       </>
     );
   }

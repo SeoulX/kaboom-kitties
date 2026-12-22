@@ -295,9 +295,9 @@ export function GameTable({
                   {/* Each newly played card is tossed in from the lower left. */}
                   <motion.div
                     key={view.discardTop.id}
-                    initial={{ y: 150, x: -70, rotate: -22, scale: 1.15, opacity: 0 }}
+                    initial={{ y: 440, x: 0, rotate: -8, scale: 1.3, opacity: 0 }}
                     animate={{ y: 0, x: 0, rotate: 0, scale: 1, opacity: 1 }}
-                    transition={{ type: "spring", stiffness: 320, damping: 24 }}
+                    transition={{ type: "spring", stiffness: 260, damping: 22 }}
                     className="absolute inset-0"
                   >
                     <PlayingCard type={view.discardTop.type} size="lg" />

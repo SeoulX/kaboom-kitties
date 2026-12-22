@@ -73,8 +73,9 @@ export function deriveFxEvents(prev: FxSnapshot, next: FxSnapshot, meId: string)
     } else if (t && isCat(t) && next.alive === prev.alive && delta === 3) {
       out.push({ id: `triple:${next.discardId}`, kind: "comboTriple", priority: "cinematic", ttl: 2400, cardType: t });
     } else if (t && t !== "EXPLODING_KITTEN") {
-      const kind = t === "SHUFFLE" ? "shuffle" : t === "NOPE" ? "nope" : "cardPlayed";
-      const cinematic = t === "SHUFFLE" || t === "NOPE" || t === "ATTACK";
+      const kind =
+        t === "SHUFFLE" ? "shuffle" : t === "NOPE" ? "nope" : t === "FAVOR" ? "favor" : "cardPlayed";
+      const cinematic = t === "SHUFFLE" || t === "NOPE" || t === "ATTACK" || t === "FAVOR";
       out.push({
         id: `play:${next.discardId}`,
         kind,
