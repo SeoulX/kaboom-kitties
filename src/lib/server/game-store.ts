@@ -65,18 +65,6 @@ function driveBots(start: GameState): { state: GameState; events: GameEvent[] } 
   return { state, events };
 }
 
-async function syncPlayers(gameId: string, state: GameState): Promise<void> {
-  const svc = getServiceClient();
-  const rows = state.players.map((p) => ({
-    game_id: gameId,
-    player_id: p.id,
-    seat: p.seat,
-    is_bot: p.isBot,
-    status: !p.alive ? "ELIMINATED" : p.connected ? "ACTIVE" : "DISCONNECTED",
-  }));
-  await svc.from("game_players").upsert(rows, { onConflict: "game_id,player_id" });
-}
-
 async function finalizeGame(roomId: string, state: GameState): Promise<void> {
   const svc = getServiceClient();
   await svc.from("rooms").update({ status: "FINISHED" }).eq("id", roomId);
@@ -109,48 +97,37 @@ async function persistTransition(
   const svc = getServiceClient();
   const newVersion = row.state_version + 1;
 
-  // Optimistic concurrency: only succeed if nobody else advanced the version.
-  // This single write is the one the client's next read depends on, so it must
-  // land first; everything after it is independent and runs in parallel.
-  const { data, error } = await svc
-    .from("games")
-    .update({
-      state: newState,
-      status: newState.status,
-      state_version: newVersion,
-      winner_id: newState.winnerId,
-    })
-    .eq("id", row.id)
-    .eq("state_version", row.state_version)
-    .select("id")
-    .maybeSingle();
+  // One server-side function does the guarded games update, the snapshot, the
+  // events and the player sync in a single round-trip. It returns the new
+  // version, or null if the optimistic-concurrency guard failed.
+  const { data, error } = await svc.rpc("apply_game_transition", {
+    p_game_id: row.id,
+    p_expected_version: row.state_version,
+    p_new_version: newVersion,
+    p_state: newState,
+    p_status: newState.status,
+    p_winner_id: newState.winnerId,
+    p_players: newState.players.map((p) => ({
+      player_id: p.id,
+      seat: p.seat,
+      is_bot: p.isBot,
+      status: !p.alive ? "ELIMINATED" : p.connected ? "ACTIVE" : "DISCONNECTED",
+    })),
+    p_events: newEvents.map((e, i) => ({
+      seq: newVersion * 10000 + i,
+      type: e.type,
+      payload: e.payload,
+    })),
+  });
   if (error) throw error;
-  if (!data) throw new ConcurrencyError("VERSION_CONFLICT");
+  if (data === null) throw new ConcurrencyError("VERSION_CONFLICT");
 
-  // Secondary writes + the realtime ping, fired together instead of in series.
-  // Event seq is derived from the (strictly increasing) version, so no extra
-  // "max seq" round-trip is needed and it stays globally ordered.
-  const tasks: PromiseLike<unknown>[] = [
-    svc.from("game_snapshots").insert({ game_id: row.id, version: newVersion, state: newState }),
-    syncPlayers(row.id, newState),
-    broadcastGameChanged(row.id, newVersion),
-  ];
-  if (newEvents.length) {
-    tasks.push(
-      svc.from("game_events").insert(
-        newEvents.map((e, i) => ({
-          game_id: row.id,
-          seq: newVersion * 10000 + i,
-          type: e.type,
-          payload: e.payload,
-        })),
-      ),
-    );
-  }
+  // The realtime ping (and end-of-game bookkeeping) are not on the read path.
+  const tail: PromiseLike<unknown>[] = [broadcastGameChanged(row.id, newVersion)];
   if (newState.status === "FINISHED" && row.status !== "FINISHED") {
-    tasks.push(finalizeGame(row.room_id, newState));
+    tail.push(finalizeGame(row.room_id, newState));
   }
-  await Promise.all(tasks);
+  await Promise.all(tail);
   return newVersion;
 }
 
