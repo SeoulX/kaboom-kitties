@@ -6,7 +6,7 @@ import { FastForward } from "lucide-react";
 import { useFx } from "@/lib/client/fx/FxProvider";
 import type { FxEvent } from "@/lib/client/fx/types";
 import { CARD_VISUALS } from "../card-art";
-import { CHARACTERS, CAT_CHARACTER, ANNOUNCEMENTS } from "@/lib/assets";
+import { CHARACTERS, CAT_CHARACTER, ANNOUNCEMENTS, FX_SPRITES } from "@/lib/assets";
 import { sound, type VoiceName } from "@/lib/client/sound";
 import type { FxKind } from "@/lib/client/fx/types";
 import { CutIn } from "./CutIn";
@@ -29,9 +29,9 @@ import {
   BlastSprite,
   Confetti,
   FloatingText,
+  FxSprite,
   ImpactBurst,
   RedFlash,
-  ShuffleVortex,
   Sparkles,
   TransferCard,
   Vignette,
@@ -93,21 +93,16 @@ function Cinematic({ e }: { e: FxEvent }) {
   }
   if (e.kind === "nope") {
     return (
-      <motion.div
-        initial={{ scale: 2.2, rotate: -18, opacity: 0 }}
-        animate={{ scale: [2.2, 0.9, 1], rotate: [-18, -8, -12], opacity: [0, 1, 1, 0] }}
-        transition={{ duration: 1.5, times: [0, 0.25, 0.4, 1] }}
-        className="pointer-events-none select-none rounded-2xl border-[6px] border-ekred px-8 py-3 font-display text-7xl font-black uppercase text-ekred"
-        style={{ WebkitTextStroke: "1px #252525" }}
-      >
-        Nope
-      </motion.div>
+      <>
+        <FxSprite src={FX_SPRITES.lightning} className="w-[min(92vw,640px)]" />
+        <AnnouncementArt src={ANNOUNCEMENTS.nope} className="relative z-10 h-auto w-[min(72vw,430px)]" />
+      </>
     );
   }
   if (e.kind === "shuffle") {
     return (
       <>
-        <ShuffleVortex />
+        <FxSprite src={FX_SPRITES.cardTornado} className="w-[min(78vw,500px)]" spin />
         <CutIn
           img={CHARACTERS.wizard}
           title="Shuffle!"
@@ -134,18 +129,16 @@ function Cinematic({ e }: { e: FxEvent }) {
   }
   if (e.kind === "skip") {
     return (
-      <CutIn
-        img={CHARACTERS.robot}
-        title="Skip!"
-        subtitle="Your turn is over"
-        color={CARD_VISUALS.SKIP.accent}
-        from="right"
-      />
+      <>
+        <FxSprite src={FX_SPRITES.lightning} className="w-[min(82vw,540px)] opacity-80" />
+        <AnnouncementArt src={ANNOUNCEMENTS.skip} className="relative z-10 h-auto w-[min(70vw,420px)]" />
+      </>
     );
   }
   if (e.kind === "seeFuture") {
     return (
       <>
+        <FxSprite src={FX_SPRITES.magicSwirl} className="w-[min(86vw,580px)]" />
         <Sparkles color="#C780FA" />
         <CutIn
           img={CHARACTERS.wizard}
@@ -191,6 +184,7 @@ function Cinematic({ e }: { e: FxEvent }) {
   if (e.kind === "victory") {
     return e.won ? (
       <>
+        <FxSprite src={FX_SPRITES.sparkleBurst} className="w-[min(120vw,900px)]" />
         <Confetti />
         <motion.div
           initial={{ scale: 0.5, opacity: 0, y: 20 }}
@@ -208,7 +202,8 @@ function Cinematic({ e }: { e: FxEvent }) {
     ) : (
       <>
         <Vignette />
-        <AnnouncementArt src={ANNOUNCEMENTS.gameOver} className="h-auto w-[min(76vw,440px)]" />
+        <FxSprite src={FX_SPRITES.smokeCloud} className="w-[min(96vw,680px)]" />
+        <AnnouncementArt src={ANNOUNCEMENTS.gameOver} className="relative z-10 h-auto w-[min(76vw,440px)]" />
       </>
     );
   }

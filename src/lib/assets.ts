@@ -45,11 +45,19 @@ export const ANNOUNCEMENTS = {
   doubleTurn: "/assets/announcements/double-turn.png",
   finalPlayer: "/assets/announcements/final-player.png",
   gameOver: "/assets/announcements/game-over.png",
+  nope: "/assets/announcements/nope.png",
+  skip: "/assets/announcements/skip.png",
 } as const;
 
 /** Transparent effect sprites sliced from the FX sheets. */
 export const FX_SPRITES = {
   explosion: "/assets/fx/explosion.png",
+  magicSwirl: "/assets/fx/magic-swirl.png",
+  cardTornado: "/assets/fx/card-tornado.png",
+  lightning: "/assets/fx/lightning.png",
+  sparkleBurst: "/assets/fx/sparkle-burst.png",
+  smokeCloud: "/assets/fx/smoke-cloud.png",
+  planet: "/assets/fx/planet.png",
 } as const;
 
 /**

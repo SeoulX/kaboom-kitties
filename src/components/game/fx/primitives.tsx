@@ -32,6 +32,35 @@ export function AnnouncementArt({
   );
 }
 
+/** A transparent effect sprite that pops behind a cinematic's focal art. */
+export function FxSprite({
+  src,
+  className = "w-[min(80vw,520px)]",
+  spin = false,
+  reduced = false,
+}: {
+  src: string;
+  className?: string;
+  spin?: boolean;
+  reduced?: boolean;
+}) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <motion.img
+      src={src}
+      alt=""
+      initial={reduced ? { opacity: 0 } : { scale: 0.4, opacity: 0, rotate: spin ? -40 : -6 }}
+      animate={
+        reduced
+          ? { opacity: 0.85 }
+          : { scale: [0.4, 1.12, 1], opacity: [0, 0.95, 0.88], rotate: spin ? [-40, 12, 0] : [-6, 2, 0] }
+      }
+      transition={reduced ? { duration: 0.2 } : { duration: 0.6, ease: "easeOut" }}
+      className={`pointer-events-none absolute left-1/2 top-1/2 h-auto -translate-x-1/2 -translate-y-1/2 select-none ${className}`}
+    />
+  );
+}
+
 /** The big comic kaboom sprite, bursting outward behind an elimination. */
 export function BlastSprite({ reduced = false }: { reduced?: boolean }) {
   return (

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bomb, Shield, Loader2, Eye, Film } from "lucide-react";
+import { Bomb, Shield, Loader2, Eye, Film, Home } from "lucide-react";
 import type { Card, CardType } from "@/lib/game-engine/types";
 import { CAT_CARD_TYPES } from "@/lib/game-engine/cards";
 import { PlayingCard } from "./PlayingCard";
@@ -14,7 +14,6 @@ import { sound, type SfxName } from "@/lib/client/sound";
 import { useFx } from "@/lib/client/fx/FxProvider";
 import { snapshotOf, deriveFxEvents, type FxSnapshot } from "@/lib/client/fx/director";
 import { CARD_VISUALS } from "./card-art";
-import { ANNOUNCEMENTS, CHARACTERS } from "@/lib/assets";
 import { api, GameStateResponse } from "@/lib/client/api";
 
 const PLAYABLE_SINGLES: CardType[] = ["SKIP", "ATTACK", "SHUFFLE", "SEE_THE_FUTURE", "FAVOR"];
@@ -71,7 +70,6 @@ export function GameTable({
   const [futureDismissed, setFutureDismissed] = useState<string>("");
   const [hovered, setHovered] = useState<string | null>(null);
   const [drawFx, setDrawFx] = useState(0);
-  const [showEnd, setShowEnd] = useState(false);
   const prevDeck = useRef(view.deckCount);
   const { playSfx, setMusic } = useAudio();
 
@@ -177,16 +175,6 @@ export function GameTable({
     return () => clearTimeout(t);
   }, [view.you.seeFuture]);
 
-  // Let the win/defeat cinematic breathe before the end screen covers it.
-  useEffect(() => {
-    if (view.status !== "FINISHED") {
-      setShowEnd(false);
-      return;
-    }
-    const t = setTimeout(() => setShowEnd(true), reducedMotion ? 450 : 3200);
-    return () => clearTimeout(t);
-  }, [view.status, reducedMotion]);
-
   async function act(a: Parameters<typeof api.sendAction>[1]) {
     if (busy) return;
     setBusy(true);
@@ -278,7 +266,15 @@ export function GameTable({
         style={{ backgroundImage: "url('/game-bg.jpg?v=4')" }}
       />
 
-      <div className="fixed right-4 top-4 z-40 flex flex-col items-end gap-2">
+      <div className="fixed right-4 top-4 z-[60] flex flex-col items-end gap-2">
+        {view.status === "FINISHED" ? (
+          <a
+            href="/"
+            className="flex items-center gap-2 rounded-full border-[3px] border-ink bg-ekyellow px-4 py-2 font-display text-sm font-bold text-ink cartoon-shadow transition hover:brightness-105 active:translate-y-0.5"
+          >
+            <Home className="h-4 w-4" /> Home
+          </a>
+        ) : null}
         <SoundToggle />
         <button
           type="button"
@@ -675,33 +671,6 @@ export function GameTable({
             <button disabled={busy} onClick={() => setCombo(null)} className={dangerBtn}>
               Cancel
             </button>
-          </div>
-        </Modal>
-      ) : null}
-
-      {/* Winner — held back until the win/defeat cinematic has played. */}
-      {view.status === "FINISHED" && showEnd ? (
-        <Modal>
-          {view.winnerId === me ? (
-            <>
-              <div className="mx-auto h-28 w-28 overflow-hidden rounded-2xl border-[3px] border-ink cartoon-shadow">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={CHARACTERS.king} alt="" className="h-full w-full object-cover" />
-              </div>
-              <h3 className="mt-4 text-center font-display text-3xl font-black">You survived! 🎉</h3>
-              <p className="mt-1 text-center text-secondary">Last cat standing.</p>
-            </>
-          ) : (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={ANNOUNCEMENTS.gameOver} alt="Game over" className="mx-auto h-auto w-56" />
-              <h3 className="mt-3 text-center font-display text-2xl font-black">{nameOf(view.winnerId)} wins</h3>
-            </>
-          )}
-          <div className="mt-6 flex justify-center">
-            <a href="/" className={primaryBtn}>
-              Back to home
-            </a>
           </div>
         </Modal>
       ) : null}
