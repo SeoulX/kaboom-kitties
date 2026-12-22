@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+:root {
+  /* Backgrounds & surfaces */
+  --cream: #f5e7c8;        /* main background  */
+  --ivory: #fff9ed;        /* secondary background / cards */
+  --surface: #fffcf5;      /* elevated surface */
+  --table: #d5b88a;        /* game-table wood */
+  --ink: #252525;          /* charcoal / primary text + borders */
+
+  /* Text */
+  --text-secondary: #71695f;
+  --text-muted: #9a9184;
+
+  /* Borders & shadows */
+  --border-soft: #d8c9ae;
+  --shadow-cartoon: rgba(37, 37, 37, 0.15);
+
+  /* Accent palette */
+  --ek-red: #e94b3c;
+  --ek-yellow: #f4b942;
+  --ek-green: #79a96b;
+  --ek-purple: #8264b5;
+  --ek-blue: #318bc4;
+  --ek-pink: #e84a91;
+  --ek-orange: #f28c38;
+  --ek-teal: #4fa89b;
+  --ek-maroon: #b23a2e;
+
+  --background: var(--cream);
+  --foreground: var(--ink);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-cream: var(--cream);
+  --color-ivory: var(--ivory);
+  --color-paper: var(--surface);
+  --color-surface: var(--surface);
+  --color-table: var(--table);
+  --color-ink: var(--ink);
+
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-soft: var(--border-soft);
+
+  --color-ekred: var(--ek-red);
+  --color-ekyellow: var(--ek-yellow);
+  --color-ekgreen: var(--ek-green);
+  --color-ekpurple: var(--ek-purple);
+  --color-ekblue: var(--ek-blue);
+  --color-ekpink: var(--ek-pink);
+  --color-ekorange: var(--ek-orange);
+  --color-ekteal: var(--ek-teal);
+  --color-ekmaroon: var(--ek-maroon);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+}
+
+/* Subtle paper grain, reused on cards and panels. */
+.paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
+  background-size: 130px 130px;
+  background-blend-mode: multiply;
+}
+
+/* Hand-drawn paw-print tile, for decorative section backgrounds. */
+.paw-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='%23252525' opacity='0.05'%3E%3Cellipse cx='20' cy='24' rx='5' ry='6.5'/%3E%3Ccircle cx='12' cy='15' r='2.6'/%3E%3Ccircle cx='20' cy='12' r='2.6'/%3E%3Ccircle cx='28' cy='15' r='2.6'/%3E%3Cellipse cx='52' cy='54' rx='5' ry='6.5'/%3E%3Ccircle cx='44' cy='45' r='2.6'/%3E%3Ccircle cx='52' cy='42' r='2.6'/%3E%3Ccircle cx='60' cy='45' r='2.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 72px 72px;
+}
+
+/* Offset cartoon shadow, matching the card frames. */
+.cartoon-shadow {
+  box-shadow: 4px 5px 0 var(--shadow-cartoon);
+}
+
+body {
+  background-color: var(--background);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+  color: var(--foreground);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
