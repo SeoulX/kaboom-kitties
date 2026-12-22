@@ -8,6 +8,8 @@ const SIZES = {
   sm: "w-[76px] h-[110px] rounded-lg",
   md: "w-[104px] h-[150px] rounded-xl",
   lg: "w-[150px] h-[216px] rounded-2xl",
+  // Viewport-sized: roughly a quarter of the screen height, aspect kept.
+  xl: "h-[26vh] aspect-[150/216] rounded-2xl",
 } as const;
 
 export interface PlayingCardProps {

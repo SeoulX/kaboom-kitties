@@ -14,11 +14,13 @@ export function getBrowserSupabase() {
   return cached;
 }
 
-/** Ensure the visitor has a session (anonymous sign-in if needed). Returns user id. */
+/** Ensure the visitor has a VALID session (anonymous sign-in if needed). Returns user id. */
 export async function ensureSignedIn(): Promise<string> {
   const supabase = getBrowserSupabase();
-  const { data } = await supabase.auth.getSession();
-  if (data.session?.user) return data.session.user.id;
+  // getUser() validates the token against the server, so a stale session (e.g.
+  // a deleted or expired user) is treated as signed-out and we re-authenticate.
+  const { data: current } = await supabase.auth.getUser();
+  if (current.user) return current.user.id;
   const { data: anon, error } = await supabase.auth.signInAnonymously();
   if (error || !anon.user) throw new Error(error?.message ?? "Anonymous sign-in failed");
   return anon.user.id;

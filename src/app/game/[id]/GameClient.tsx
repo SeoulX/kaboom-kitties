@@ -1,13 +1,16 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { useState } from "react";
+import { Loader2, MessageCircle, X } from "lucide-react";
 import { useSession } from "@/lib/client/session";
 import { useGameState } from "@/lib/client/useGameState";
 import { GameTable } from "@/components/game/GameTable";
+import { ChatPanel } from "@/components/ChatPanel";
 
 export function GameClient({ gameId }: { gameId: string }) {
   const { userId } = useSession();
   const { data, error, refetch } = useGameState(userId ? gameId : null);
+  const [chatOpen, setChatOpen] = useState(false);
 
   if (error) {
     return (
@@ -31,5 +34,30 @@ export function GameClient({ gameId }: { gameId: string }) {
     );
   }
 
-  return <GameTable gameId={gameId} data={data} refetch={refetch} />;
+  return (
+    <>
+      <GameTable gameId={gameId} data={data} refetch={refetch} />
+      {chatOpen ? (
+        <div className="fixed left-4 top-4 z-40 w-72">
+          <div className="relative">
+            <button
+              onClick={() => setChatOpen(false)}
+              className="absolute -right-2 -top-2 z-10 rounded-full border-2 border-ink bg-ivory p-1"
+              aria-label="Close chat"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <ChatPanel roomId={data.roomId} userId={data.you} className="h-80 cartoon-shadow" />
+          </div>
+        </div>
+      ) : (
+        <button
+          onClick={() => setChatOpen(true)}
+          className="fixed left-4 top-4 z-40 flex items-center gap-2 rounded-2xl border-[3px] border-ink bg-ivory px-3 py-2 font-display font-bold cartoon-shadow"
+        >
+          <MessageCircle className="h-4 w-4 text-ekpurple" /> Chat
+        </button>
+      )}
+    </>
+  );
 }

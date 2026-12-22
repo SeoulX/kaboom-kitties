@@ -9,6 +9,7 @@ import {
   GameAction,
   GameEvent,
   GameSettings,
+  BotDifficulty,
   createGame,
   applyAction,
   sanitizeFor,
@@ -162,20 +163,40 @@ export async function startGame(roomId: string, hostUserId: string): Promise<str
     .eq("room_id", roomId)
     .order("seat", { ascending: true });
   const members = rps ?? [];
-  if (members.length < 2) throw new RuleRejectedError("NOT_ENOUGH_PLAYERS");
-  if (members.length > (room.max_players ?? 5)) throw new RuleRejectedError("TOO_MANY_PLAYERS");
+
+  const rawSettings = (room.settings ?? {}) as Record<string, unknown>;
+  const bots = (Array.isArray(rawSettings.bots) ? rawSettings.bots : []) as Array<{
+    id: string;
+    name: string;
+    difficulty?: BotDifficulty;
+  }>;
+
+  const total = members.length + bots.length;
+  if (total < 2) throw new RuleRejectedError("NOT_ENOUGH_PLAYERS");
+  if (total > (room.max_players ?? 5)) throw new RuleRejectedError("TOO_MANY_PLAYERS");
 
   const ids = members.map((m) => m.user_id as string);
   const { data: profs } = await svc.from("profiles").select("id, username").in("id", ids);
   const nameOf = new Map((profs ?? []).map((p) => [p.id as string, p.username as string]));
 
-  const enginePlayers = members.map((m) => ({
-    id: m.user_id as string,
-    name: nameOf.get(m.user_id as string) ?? "Player",
-    isBot: false,
-  }));
+  const enginePlayers = [
+    ...members.map((m) => ({
+      id: m.user_id as string,
+      name: nameOf.get(m.user_id as string) ?? "Player",
+      isBot: false,
+    })),
+    ...bots.map((b) => ({
+      id: b.id,
+      name: b.name,
+      isBot: true,
+      botDifficulty: b.difficulty ?? ("NORMAL" as BotDifficulty),
+    })),
+  ];
 
-  const settings = (room.settings ?? {}) as Partial<GameSettings>;
+  // `bots` is our own room metadata, not an engine GameSettings field.
+  const { bots: _ignoredBots, ...gameSettings } = rawSettings;
+  void _ignoredBots;
+  const settings = gameSettings as Partial<GameSettings>;
   const gameId = crypto.randomUUID();
   const game = createGame({ id: gameId, players: enginePlayers, settings, seed: secureSeed() });
   const res = applyAction(game, hostUserId, { type: "START_GAME" });
@@ -257,6 +278,7 @@ export async function getSanitizedState(gameId: string, userId: string) {
   return {
     version: row.state_version,
     you: userId,
+    roomId: row.room_id,
     view: sanitizeFor(row.state, userId),
     mustAct: whoMustAct(row.state),
     combos: availableCombos(row.state, userId),

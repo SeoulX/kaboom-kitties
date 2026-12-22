@@ -19,15 +19,30 @@ async function post<T>(url: string, body?: unknown): Promise<T> {
 export interface GameStateResponse {
   version: number;
   you: string;
+  roomId: string;
   view: SanitizedState;
   mustAct: string[];
   combos: { pairs: string[]; triples: string[]; hasFiveDifferent: boolean };
+}
+
+export type BotDifficulty = "EASY" | "NORMAL" | "HARD";
+
+async function del<T>(url: string): Promise<T> {
+  const res = await fetch(url, { method: "DELETE" });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error ?? `HTTP_${res.status}`);
+  return json as T;
 }
 
 export const api = {
   createRoom: (input?: { isPublic?: boolean; maxPlayers?: number }) =>
     post<{ roomId: string; code: string }>("/api/rooms", input),
   joinRoom: (code: string) => post<{ roomId: string }>("/api/rooms/join", { code }),
+  quickMatch: () => post<{ roomId: string; created: boolean }>("/api/rooms/quick-match"),
+  addBot: (roomId: string, difficulty: BotDifficulty = "NORMAL") =>
+    post<{ ok: true }>(`/api/rooms/${roomId}/bots`, { difficulty }),
+  removeBot: (roomId: string, botId: string) =>
+    del<{ ok: true }>(`/api/rooms/${roomId}/bots?botId=${encodeURIComponent(botId)}`),
   setReady: (roomId: string, ready: boolean) =>
     post<{ ok: true }>(`/api/rooms/${roomId}/ready`, { ready }),
   leaveRoom: (roomId: string) => post<{ ok: true }>(`/api/rooms/${roomId}/leave`),

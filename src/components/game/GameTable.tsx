@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bomb, Shield, Layers, Loader2, Trophy, X, Eye } from "lucide-react";
 import type { Card, CardType } from "@/lib/game-engine/types";
 import { CAT_CARD_TYPES } from "@/lib/game-engine/cards";
 import { PlayingCard } from "./PlayingCard";
+import { TurnTimer } from "./TurnTimer";
 import { CARD_VISUALS } from "./card-art";
 import { api, GameStateResponse } from "@/lib/client/api";
 
@@ -38,6 +39,15 @@ export function GameTable({
   const [comboTarget, setComboTarget] = useState<string>("");
   const [comboType, setComboType] = useState<CardType | "">("");
   const [futureDismissed, setFutureDismissed] = useState<string>("");
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [drawFx, setDrawFx] = useState(0);
+  const prevDeck = useRef(view.deckCount);
+
+  // Fire the "card lifts off the deck" animation whenever the deck shrinks.
+  useEffect(() => {
+    if (view.deckCount < prevDeck.current) setDrawFx((n) => n + 1);
+    prevDeck.current = view.deckCount;
+  }, [view.deckCount]);
 
   const nameOf = (id: string | null) => view.players.find((p) => p.id === id)?.name ?? "—";
   const isMyTurn = view.status === "IN_PROGRESS" && view.currentPlayerId === me;
@@ -127,7 +137,14 @@ export function GameTable({
   const futureKey = future ? future.join("|") : "";
 
   return (
-    <div className="relative min-h-screen bg-table text-ink">
+    <div className="relative flex min-h-screen flex-col text-ink">
+      {/* Cozy illustrated table background, used as-is */}
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-cover bg-center"
+        style={{ backgroundImage: "url('/game-bg.jpg?v=3')" }}
+      />
+
       {/* Opponents */}
       <div className="flex flex-wrap items-start justify-center gap-4 px-6 pt-6">
         {opponents.map((p) => (
@@ -149,34 +166,85 @@ export function GameTable({
       </div>
 
       {/* Center: deck + discard + status */}
-      <div className="mt-8 flex flex-col items-center gap-3">
-        <div className="flex items-end gap-8">
+      <div className="mt-10 flex flex-col items-center gap-3">
+        <div className="flex items-end gap-10">
           <div className="text-center">
-            <PlayingCard faceDown size="md" />
-            <p className="mt-1 text-sm font-bold">Deck · {view.deckCount}</p>
+            <button
+              type="button"
+              disabled={!isMyTurn || busy}
+              onClick={() => act({ type: "DRAW_CARD" })}
+              title={isMyTurn ? "Draw a card to end your turn" : undefined}
+              className={`relative block h-[216px] w-[150px] rounded-2xl ${
+                isMyTurn && !busy ? "cursor-pointer" : "cursor-default"
+              }`}
+            >
+              <PlayingCard faceDown size="lg" />
+              {/* Pulsing highlight when it's your turn: draw here. */}
+              {isMyTurn ? (
+                <span className="pointer-events-none absolute -inset-1.5 animate-pulse rounded-2xl ring-4 ring-ekyellow" />
+              ) : null}
+              {/* A face-down card lifts off the deck each time one is drawn. */}
+              <AnimatePresence>
+                {drawFx > 0 ? (
+                  <motion.div
+                    key={drawFx}
+                    initial={{ y: 0, x: 0, rotate: 0, scale: 1, opacity: 1 }}
+                    animate={{ y: -90, x: 60, rotate: 10, scale: 0.72, opacity: 0 }}
+                    transition={{ duration: 0.5, ease: "easeOut" }}
+                    className="pointer-events-none absolute inset-0"
+                  >
+                    <PlayingCard faceDown size="lg" />
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+            </button>
+            <p className="mt-2 font-display text-base font-bold">
+              {isMyTurn ? `Tap to draw · ${view.deckCount}` : `Deck · ${view.deckCount}`}
+            </p>
           </div>
           <div className="text-center">
-            {view.discardTop ? (
-              <PlayingCard type={view.discardTop.type} size="md" />
-            ) : (
-              <div className="grid h-[150px] w-[104px] place-items-center rounded-xl border-[3px] border-dashed border-ink/40 text-xs text-muted">
-                discard
-              </div>
-            )}
-            <p className="mt-1 text-sm font-bold">Discard</p>
+            <div className="relative h-[216px] w-[150px]">
+              {view.discardTop ? (
+                <AnimatePresence>
+                  {/* Each newly played card is tossed in from the lower left. */}
+                  <motion.div
+                    key={view.discardTop.id}
+                    initial={{ y: 150, x: -70, rotate: -22, scale: 1.15, opacity: 0 }}
+                    animate={{ y: 0, x: 0, rotate: 0, scale: 1, opacity: 1 }}
+                    transition={{ type: "spring", stiffness: 320, damping: 24 }}
+                    className="absolute inset-0"
+                  >
+                    <PlayingCard type={view.discardTop.type} size="lg" />
+                  </motion.div>
+                </AnimatePresence>
+              ) : (
+                <div className="grid h-[216px] w-[150px] place-items-center rounded-2xl border-[3px] border-dashed border-ink/40 text-sm text-muted">
+                  discard
+                </div>
+              )}
+            </div>
+            <p className="mt-2 font-display text-base font-bold">Discard</p>
           </div>
         </div>
 
-        <div className="mt-2 rounded-full border-[3px] border-ink bg-ivory px-5 py-1.5 font-display font-bold">
-          {view.status === "IN_PROGRESS" ? (
-            isMyTurn ? (
-              <span className="text-ekgreen">Your turn{view.turnsRemaining > 1 ? ` · ${view.turnsRemaining} turns` : ""}</span>
+        <div className="mt-2 flex items-center gap-2">
+          <div className="rounded-full border-[3px] border-ink bg-ivory px-5 py-1.5 font-display font-bold">
+            {view.status === "IN_PROGRESS" ? (
+              isMyTurn ? (
+                <span className="text-ekgreen">Your turn{view.turnsRemaining > 1 ? ` · ${view.turnsRemaining} turns` : ""}</span>
+              ) : (
+                <span>{nameOf(view.currentPlayerId)}&apos;s turn</span>
+              )
             ) : (
-              <span>{nameOf(view.currentPlayerId)}&apos;s turn</span>
-            )
-          ) : (
-            <span className="text-ekpurple">{view.status.replaceAll("_", " ").toLowerCase()}</span>
-          )}
+              <span className="text-ekpurple">{view.status.replaceAll("_", " ").toLowerCase()}</span>
+            )}
+          </div>
+          <TurnTimer
+            active={isMyTurn && !busy}
+            resetKey={`${view.currentPlayerId}-${data.version}`}
+            seconds={20}
+            onExpire={() => act({ type: "DRAW_CARD" })}
+          />
         </div>
         {err ? <p className="text-sm font-bold text-ekred">⚠ {err}</p> : null}
       </div>
@@ -205,47 +273,42 @@ export function GameTable({
         </div>
       ) : null}
 
-      {/* My hand */}
-      <div className="sticky bottom-0 mt-8 border-t-[3px] border-ink bg-cream/80 px-4 py-5 backdrop-blur">
-        <div className="flex items-end justify-center gap-3">
-          <button
-            disabled={!isMyTurn || busy}
-            onClick={() => act({ type: "DRAW_CARD" })}
-            className="mr-4 inline-flex flex-col items-center gap-1 rounded-2xl border-[3px] border-ink bg-ekgreen px-5 py-3 font-display font-bold shadow-[0_4px_0_rgba(37,37,37,0.3)] transition-transform active:translate-y-1 disabled:opacity-40"
-          >
-            {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Layers className="h-5 w-5" />}
-            Draw &amp; end
-          </button>
-
-          <div className="flex items-end gap-[-10px]">
-            <AnimatePresence initial={false}>
-              {hand.map((c) => {
-                const canPlay =
-                  isMyTurn && (CAT_CARD_TYPES.includes(c.type) || PLAYABLE_SINGLES.includes(c.type));
-                return (
-                  <motion.div
-                    key={c.id}
-                    layout
-                    initial={{ y: 30, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={{ y: -40, opacity: 0 }}
-                    className="-ml-3 first:ml-0"
-                  >
-                    <PlayingCard
-                      type={c.type}
-                      size="sm"
-                      selected={selected.has(c.id)}
-                      disabled={!canPlay}
-                      onClick={canPlay ? () => onCardClick(c) : undefined}
-                    />
-                  </motion.div>
-                );
-              })}
-            </AnimatePresence>
-          </div>
+      {/* My hand — a big fan, vertically centered, that lifts a card on hover */}
+      <div className="relative flex flex-1 items-center justify-center px-6 py-8">
+        <div className="flex items-end justify-center" style={{ perspective: "1200px" }}>
+          {hand.map((c, i) => {
+            const canPlay =
+              isMyTurn && (CAT_CARD_TYPES.includes(c.type) || PLAYABLE_SINGLES.includes(c.type));
+            const mid = (hand.length - 1) / 2;
+            const offset = i - mid;
+            const isHov = hovered === c.id;
+            const transform = isHov
+              ? "translateY(-10%) rotate(0deg) scale(1.5)"
+              : `translateY(${Math.abs(offset) * 1.4}%) rotate(${offset * 4}deg)`;
+            return (
+              <div
+                key={c.id}
+                onMouseEnter={() => setHovered(c.id)}
+                onMouseLeave={() => setHovered((h) => (h === c.id ? null : h))}
+                className="-ml-[4vh] origin-bottom transition-transform duration-200 ease-out first:ml-0"
+                style={{ transform, zIndex: isHov ? 50 : i }}
+              >
+                <PlayingCard
+                  type={c.type}
+                  size="xl"
+                  selected={selected.has(c.id)}
+                  disabled={!canPlay}
+                  onClick={canPlay ? () => onCardClick(c) : undefined}
+                />
+              </div>
+            );
+          })}
         </div>
-        <p className="mt-2 text-center text-xs text-muted">
-          Tap a cat to select it, pair or triple them for a combo, or tap an action card to play it.
+
+        <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 text-center text-sm font-semibold text-ink drop-shadow-[0_1px_1px_rgba(255,255,255,0.7)]">
+          {isMyTurn
+            ? "Your turn: play a card, or tap the deck to draw. Auto-draws when the timer runs out."
+            : "Hover a card to read it."}
         </p>
       </div>
 

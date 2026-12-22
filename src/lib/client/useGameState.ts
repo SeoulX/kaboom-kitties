@@ -33,8 +33,21 @@ export function useGameState(gameId: string | null) {
       .channel(`game:${gameId}`)
       .on("broadcast", { event: "state_changed" }, () => void refetch())
       .subscribe();
+
+    // Re-sync on reconnect: when the tab regains focus or comes back online,
+    // a broadcast may have been missed, so refetch the authoritative state.
+    const resync = () => {
+      if (document.visibilityState === "visible") void refetch();
+    };
+    window.addEventListener("focus", resync);
+    window.addEventListener("online", resync);
+    document.addEventListener("visibilitychange", resync);
+
     return () => {
       void supabase.removeChannel(channel);
+      window.removeEventListener("focus", resync);
+      window.removeEventListener("online", resync);
+      document.removeEventListener("visibilitychange", resync);
     };
   }, [gameId, refetch]);
 

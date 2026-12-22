@@ -2,15 +2,28 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Users, LogIn, Loader2 } from "lucide-react";
+import { Users, LogIn, Loader2, Zap } from "lucide-react";
 import { ensureSignedIn } from "@/lib/supabase/client";
 import { api } from "@/lib/client/api";
 
 export function PlayPanel() {
   const router = useRouter();
   const [code, setCode] = useState("");
-  const [busy, setBusy] = useState<"create" | "join" | null>(null);
+  const [busy, setBusy] = useState<"create" | "join" | "quick" | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  async function quick() {
+    setBusy("quick");
+    setError(null);
+    try {
+      await ensureSignedIn();
+      const { roomId } = await api.quickMatch();
+      router.push(`/room/${roomId}`);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(null);
+    }
+  }
 
   async function create() {
     setBusy("create");
@@ -42,6 +55,14 @@ export function PlayPanel() {
 
   return (
     <div className="paper-grain rounded-3xl border-[3px] border-ink bg-ivory p-6 cartoon-shadow">
+      <button
+        onClick={quick}
+        disabled={busy !== null}
+        className="mb-5 flex w-full items-center justify-center gap-2 rounded-2xl border-[3px] border-ink bg-ekgreen px-6 py-3.5 font-display text-lg font-bold text-ink shadow-[0_4px_0_rgba(37,37,37,0.3)] transition-transform active:translate-y-1 active:shadow-[0_1px_0_rgba(37,37,37,0.3)] disabled:opacity-60"
+      >
+        {busy === "quick" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Zap className="h-5 w-5" />}
+        Quick Match
+      </button>
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <h3 className="flex items-center gap-2 font-display text-xl font-bold">

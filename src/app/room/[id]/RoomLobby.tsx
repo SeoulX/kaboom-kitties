@@ -2,11 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Crown, Check, Copy, LogOut, Play, Loader2, Cat } from "lucide-react";
+import { Crown, Check, Copy, LogOut, Play, Loader2, Cat, Bot, X } from "lucide-react";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/client/session";
 import { api } from "@/lib/client/api";
+import { ChatPanel } from "@/components/ChatPanel";
 
+interface RoomBot {
+  id: string;
+  name: string;
+  difficulty: string;
+}
 interface RoomRow {
   id: string;
   code: string;
@@ -14,6 +20,7 @@ interface RoomRow {
   status: string;
   game_id: string | null;
   max_players: number;
+  settings: { bots?: RoomBot[] } | null;
 }
 interface Member {
   user_id: string;
@@ -28,6 +35,7 @@ export function RoomLobby({ roomId }: { roomId: string }) {
 
   const [room, setRoom] = useState<RoomRow | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
+  const [bots, setBots] = useState<RoomBot[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -36,7 +44,7 @@ export function RoomLobby({ roomId }: { roomId: string }) {
     const supabase = getBrowserSupabase();
     const { data: roomRow, error: rErr } = await supabase
       .from("rooms")
-      .select("id, code, host_id, status, game_id, max_players")
+      .select("id, code, host_id, status, game_id, max_players, settings")
       .eq("id", roomId)
       .maybeSingle();
     if (rErr) {
@@ -53,6 +61,7 @@ export function RoomLobby({ roomId }: { roomId: string }) {
       return;
     }
     setRoom(r);
+    setBots(Array.isArray(r.settings?.bots) ? r.settings!.bots! : []);
 
     const { data: rps } = await supabase
       .from("room_players")
@@ -85,7 +94,9 @@ export function RoomLobby({ roomId }: { roomId: string }) {
 
   const me = members.find((m) => m.user_id === userId);
   const isHost = room?.host_id === userId;
-  const canStart = isHost && members.length >= 2;
+  const totalSeats = members.length + bots.length;
+  const canStart = isHost && totalSeats >= 2;
+  const roomFull = !!room && totalSeats >= room.max_players;
 
   async function run(key: string, fn: () => Promise<void>) {
     setBusy(key);
@@ -141,7 +152,7 @@ export function RoomLobby({ roomId }: { roomId: string }) {
               </div>
               <div className="text-right text-sm text-secondary">
                 <p className="font-bold">
-                  {members.length}/{room.max_players} players
+                  {totalSeats}/{room.max_players} players
                 </p>
                 <p>Waiting room</p>
               </div>
@@ -168,7 +179,42 @@ export function RoomLobby({ roomId }: { roomId: string }) {
                   </span>
                 </li>
               ))}
+              {bots.map((b) => (
+                <li
+                  key={b.id}
+                  className="flex items-center justify-between rounded-2xl border-[3px] border-dashed border-ink bg-cream px-4 py-3"
+                >
+                  <span className="flex items-center gap-2 font-display font-bold">
+                    <Bot className="h-5 w-5 text-ekblue" />
+                    {b.name}
+                    <span className="text-xs text-muted">bot · {b.difficulty.toLowerCase()}</span>
+                  </span>
+                  {isHost ? (
+                    <button
+                      disabled={busy !== null}
+                      onClick={() => run("rmbot" + b.id, () => api.removeBot(roomId, b.id).then(() => {}))}
+                      className="rounded-full border-2 border-ink bg-ivory p-1 text-ekred hover:bg-ekred/10 disabled:opacity-50"
+                      aria-label={`Remove ${b.name}`}
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  ) : (
+                    <span className="rounded-full border-2 border-ink bg-ekgreen px-3 py-0.5 text-xs font-bold">Ready</span>
+                  )}
+                </li>
+              ))}
             </ul>
+
+            {isHost && !roomFull ? (
+              <button
+                disabled={busy !== null}
+                onClick={() => run("addbot", () => api.addBot(roomId, "NORMAL").then(() => {}))}
+                className="mt-3 inline-flex items-center gap-2 rounded-2xl border-[3px] border-dashed border-ink bg-ivory px-4 py-2 font-display font-bold text-ink hover:bg-cream disabled:opacity-50"
+              >
+                {busy === "addbot" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4 text-ekblue" />}
+                Add a bot
+              </button>
+            ) : null}
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
               {isHost ? (
@@ -216,6 +262,8 @@ export function RoomLobby({ roomId }: { roomId: string }) {
             </div>
           </div>
         ) : null}
+
+        {room ? <ChatPanel roomId={roomId} userId={userId} className="mt-5 h-64" /> : null}
       </div>
     </main>
   );
