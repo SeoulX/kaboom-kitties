@@ -47,6 +47,10 @@ export const ANNOUNCEMENTS = {
   gameOver: "/assets/announcements/game-over.png",
   nope: "/assets/announcements/nope.png",
   skip: "/assets/announcements/skip.png",
+  favor: "/assets/announcements/favor.png",
+  shuffle: "/assets/announcements/shuffle.png",
+  seeFuture: "/assets/announcements/see-the-future.png",
+  defuse: "/assets/announcements/defuse.png",
 } as const;
 
 /** Transparent effect sprites sliced from the FX sheets. */
@@ -58,6 +62,8 @@ export const FX_SPRITES = {
   sparkleBurst: "/assets/fx/sparkle-burst.png",
   smokeCloud: "/assets/fx/smoke-cloud.png",
   planet: "/assets/fx/planet.png",
+  powBurst: "/assets/fx/pow-burst.png",
+  smokePuff: "/assets/fx/smoke-puff.png",
 } as const;
 
 /**

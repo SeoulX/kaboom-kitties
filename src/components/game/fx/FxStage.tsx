@@ -6,7 +6,7 @@ import { FastForward } from "lucide-react";
 import { useFx } from "@/lib/client/fx/FxProvider";
 import type { FxEvent } from "@/lib/client/fx/types";
 import { CARD_VISUALS } from "../card-art";
-import { CHARACTERS, CAT_CHARACTER, ANNOUNCEMENTS, FX_SPRITES } from "@/lib/assets";
+import { CHARACTERS, CAT_CHARACTER, ANNOUNCEMENTS, FX_SPRITES, BACKGROUNDS } from "@/lib/assets";
 import { sound, type VoiceName } from "@/lib/client/sound";
 import type { FxKind } from "@/lib/client/fx/types";
 import { CutIn } from "./CutIn";
@@ -27,6 +27,7 @@ const VOICE_FOR: Partial<Record<FxKind, VoiceName>> = {
 import {
   AnnouncementArt,
   BlastSprite,
+  CineBackdrop,
   Confetti,
   FloatingText,
   FxSprite,
@@ -44,6 +45,7 @@ function Cinematic({ e }: { e: FxEvent }) {
   if (e.kind === "eliminated") {
     return (
       <>
+        <CineBackdrop src={BACKGROUNDS.elimination} />
         <RedFlash />
         <BlastSprite />
         <motion.div
@@ -81,9 +83,12 @@ function Cinematic({ e }: { e: FxEvent }) {
     return (
       <>
         <Sparkles color="#6BCB77" />
+        <div className="absolute inset-x-0 top-[11%] flex justify-center">
+          <AnnouncementArt src={ANNOUNCEMENTS.defuse} className="h-auto w-[min(58vw,320px)]" />
+        </div>
         <CutIn
           img={CHARACTERS.hero}
-          title="Defuse!"
+          title="Phew!"
           subtitle="Safety Cat saves the day"
           color={CARD_VISUALS.DEFUSE.accent}
           from="left"
@@ -103,9 +108,12 @@ function Cinematic({ e }: { e: FxEvent }) {
     return (
       <>
         <FxSprite src={FX_SPRITES.cardTornado} className="w-[min(78vw,500px)]" spin />
+        <div className="absolute inset-x-0 top-[11%] flex justify-center">
+          <AnnouncementArt src={ANNOUNCEMENTS.shuffle} className="h-auto w-[min(60vw,340px)]" />
+        </div>
         <CutIn
           img={CHARACTERS.wizard}
-          title="Shuffle!"
+          title="Reshuffled!"
           subtitle="Fate reshuffled"
           color={CARD_VISUALS.SHUFFLE.accent}
           from="left"
@@ -116,9 +124,12 @@ function Cinematic({ e }: { e: FxEvent }) {
   if (e.kind === "favor") {
     return (
       <>
+        <div className="absolute inset-x-0 top-[11%] flex justify-center">
+          <AnnouncementArt src={ANNOUNCEMENTS.favor} className="h-auto w-[min(56vw,300px)]" />
+        </div>
         <CutIn
           img={CHARACTERS.cool}
-          title="Favor!"
+          title="Gimme!"
           subtitle="You owe me one"
           color={CARD_VISUALS.FAVOR.accent}
           from="right"
@@ -140,9 +151,12 @@ function Cinematic({ e }: { e: FxEvent }) {
       <>
         <FxSprite src={FX_SPRITES.magicSwirl} className="w-[min(86vw,580px)]" />
         <Sparkles color="#C780FA" />
+        <div className="absolute inset-x-0 top-[10%] flex justify-center">
+          <AnnouncementArt src={ANNOUNCEMENTS.seeFuture} className="h-auto w-[min(62vw,340px)]" />
+        </div>
         <CutIn
           img={CHARACTERS.wizard}
-          title="See the Future!"
+          title="Peek!"
           subtitle="Peeking the deck"
           color={CARD_VISUALS.SEE_THE_FUTURE.accent}
           from="left"
@@ -154,6 +168,7 @@ function Cinematic({ e }: { e: FxEvent }) {
     const img = (e.cardType && CAT_CHARACTER[e.cardType]) || CHARACTERS.cool;
     return (
       <>
+        <FxSprite src={FX_SPRITES.powBurst} className="w-[min(70vw,460px)]" />
         <Sparkles />
         <CutIn img={img} title="Cat Combo!" subtitle="Steal a card" color="#FFC93C" from="left" />
         <TransferCard toMe={!!e.mine} />
@@ -164,7 +179,7 @@ function Cinematic({ e }: { e: FxEvent }) {
     const img = (e.cardType && CAT_CHARACTER[e.cardType]) || CHARACTERS.cool;
     return (
       <>
-        <ImpactBurst color="#C780FA" size={440} />
+        <FxSprite src={FX_SPRITES.powBurst} className="w-[min(82vw,560px)]" />
         <Sparkles color="#C780FA" />
         <CutIn img={img} title="Triple Cat Combo!" subtitle="Steal activated" color="#E84A91" from="left" />
         <TransferCard toMe={!!e.mine} />
@@ -175,6 +190,7 @@ function Cinematic({ e }: { e: FxEvent }) {
     const img = (e.cardType && CAT_CHARACTER[e.cardType]) || CHARACTERS.king;
     return (
       <>
+        <CineBackdrop src={BACKGROUNDS.festive} />
         <ImpactBurst color="#FFC93C" size={480} />
         <Sparkles color="#FFC93C" />
         <CutIn img={img} title="Five Card Combo!" subtitle="Raid the discard" color="#FF8A3C" from="right" />
@@ -184,6 +200,7 @@ function Cinematic({ e }: { e: FxEvent }) {
   if (e.kind === "victory") {
     return e.won ? (
       <>
+        <CineBackdrop src={BACKGROUNDS.grand} />
         <FxSprite src={FX_SPRITES.sparkleBurst} className="w-[min(120vw,900px)]" />
         <Confetti />
         <motion.div
@@ -201,7 +218,7 @@ function Cinematic({ e }: { e: FxEvent }) {
       </>
     ) : (
       <>
-        <Vignette />
+        <CineBackdrop src={BACKGROUNDS.dramatic} />
         <FxSprite src={FX_SPRITES.smokeCloud} className="w-[min(96vw,680px)]" />
         <AnnouncementArt src={ANNOUNCEMENTS.gameOver} className="relative z-10 h-auto w-[min(76vw,440px)]" />
       </>
@@ -211,6 +228,7 @@ function Cinematic({ e }: { e: FxEvent }) {
   if (e.kind === "cardPlayed" && e.cardType === "ATTACK") {
     return (
       <>
+        <CineBackdrop src={BACKGROUNDS.versus} />
         <RedFlash />
         <div className="absolute inset-x-0 top-[11%] flex justify-center">
           <AnnouncementArt src={ANNOUNCEMENTS.doubleTurn} className="h-auto w-[min(58vw,320px)]" />

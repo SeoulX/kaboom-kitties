@@ -32,6 +32,21 @@ export function AnnouncementArt({
   );
 }
 
+/** A full-screen illustrated arena that fades/zooms in behind a big cinematic. */
+export function CineBackdrop({ src, reduced = false }: { src: string; reduced?: boolean }) {
+  return (
+    <motion.div
+      initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 1.08 }}
+      animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+      transition={reduced ? { duration: 0.2 } : { duration: 0.6, ease: "easeOut" }}
+      className="pointer-events-none fixed inset-0 bg-cover bg-center"
+      style={{ backgroundImage: `url(${src})` }}
+    >
+      <div className="absolute inset-0 bg-ink/35" />
+    </motion.div>
+  );
+}
+
 /** A transparent effect sprite that pops behind a cinematic's focal art. */
 export function FxSprite({
   src,
