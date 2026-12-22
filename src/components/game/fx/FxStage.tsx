@@ -7,7 +7,21 @@ import { useFx } from "@/lib/client/fx/FxProvider";
 import type { FxEvent } from "@/lib/client/fx/types";
 import { CARD_VISUALS } from "../card-art";
 import { CHARACTERS, CAT_CHARACTER, ANNOUNCEMENTS } from "@/lib/assets";
+import { sound, type VoiceName } from "@/lib/client/sound";
+import type { FxKind } from "@/lib/client/fx/types";
 import { CutIn } from "./CutIn";
+
+// Which cute-kitten voice line goes with each cinematic.
+const VOICE_FOR: Partial<Record<FxKind, VoiceName>> = {
+  eliminated: "boom",
+  kittenDrawn: "kitten",
+  defused: "defuse",
+  nope: "nope",
+  shuffle: "shuffle",
+  favor: "favor",
+  comboDouble: "double",
+  comboTriple: "triple",
+};
 import {
   Confetti,
   FloatingText,
@@ -203,6 +217,11 @@ export function FxStage() {
     if (!current) return;
     if (current.kind === "eliminated") shake("lg");
     else if (current.kind === "kittenDrawn" || current.cardType === "ATTACK") shake("sm");
+    // Cute-kitten voice callout (audio plays regardless of reduced motion).
+    let voice: VoiceName | undefined = VOICE_FOR[current.kind];
+    if (current.kind === "cardPlayed" && current.cardType === "ATTACK") voice = "attack";
+    if (current.kind === "victory") voice = current.won ? "victory" : undefined;
+    if (voice) sound.playVoice(voice);
     const ms = reducedMotion ? 650 : current.ttl;
     const t = setTimeout(dismissCurrent, ms);
     return () => clearTimeout(t);

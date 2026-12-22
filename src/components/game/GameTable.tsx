@@ -10,7 +10,7 @@ import { PlayerAvatar, type Mood } from "./PlayerAvatar";
 import { TurnTimer } from "./TurnTimer";
 import { SoundToggle } from "./SoundToggle";
 import { useAudio } from "@/lib/client/AudioProvider";
-import type { SfxName } from "@/lib/client/sound";
+import { sound, type SfxName } from "@/lib/client/sound";
 import { useFx } from "@/lib/client/fx/FxProvider";
 import { snapshotOf, deriveFxEvents, type FxSnapshot } from "@/lib/client/fx/director";
 import { CARD_VISUALS } from "./card-art";
@@ -138,10 +138,11 @@ export function GameTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.version]);
 
-  // Auto-dismiss the See-the-Future reveal after a few seconds.
+  // See-the-Future reveal: play the voice line, then auto-dismiss after a few seconds.
   useEffect(() => {
     if (!view.you.seeFuture?.length) return;
     const key = view.you.seeFuture.join("|");
+    sound.playVoice("future");
     const t = setTimeout(() => setFutureDismissed(key), 5000);
     return () => clearTimeout(t);
   }, [view.you.seeFuture]);
