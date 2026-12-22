@@ -110,6 +110,8 @@ async function persistTransition(
   const newVersion = row.state_version + 1;
 
   // Optimistic concurrency: only succeed if nobody else advanced the version.
+  // This single write is the one the client's next read depends on, so it must
+  // land first; everything after it is independent and runs in parallel.
   const { data, error } = await svc
     .from("games")
     .update({
@@ -125,26 +127,30 @@ async function persistTransition(
   if (error) throw error;
   if (!data) throw new ConcurrencyError("VERSION_CONFLICT");
 
+  // Secondary writes + the realtime ping, fired together instead of in series.
+  // Event seq is derived from the (strictly increasing) version, so no extra
+  // "max seq" round-trip is needed and it stays globally ordered.
+  const tasks: PromiseLike<unknown>[] = [
+    svc.from("game_snapshots").insert({ game_id: row.id, version: newVersion, state: newState }),
+    syncPlayers(row.id, newState),
+    broadcastGameChanged(row.id, newVersion),
+  ];
   if (newEvents.length) {
-    const { data: maxRow } = await svc
-      .from("game_events")
-      .select("seq")
-      .eq("game_id", row.id)
-      .order("seq", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const base = (maxRow?.seq ?? -1) + 1;
-    await svc.from("game_events").insert(
-      newEvents.map((e, i) => ({ game_id: row.id, seq: base + i, type: e.type, payload: e.payload })),
+    tasks.push(
+      svc.from("game_events").insert(
+        newEvents.map((e, i) => ({
+          game_id: row.id,
+          seq: newVersion * 10000 + i,
+          type: e.type,
+          payload: e.payload,
+        })),
+      ),
     );
   }
-
-  await svc.from("game_snapshots").insert({ game_id: row.id, version: newVersion, state: newState });
-  await syncPlayers(row.id, newState);
   if (newState.status === "FINISHED" && row.status !== "FINISHED") {
-    await finalizeGame(row.room_id, newState);
+    tasks.push(finalizeGame(row.room_id, newState));
   }
-  await broadcastGameChanged(row.id, newVersion);
+  await Promise.all(tasks);
   return newVersion;
 }
 
@@ -218,26 +224,31 @@ export async function startGame(roomId: string, hostUserId: string): Promise<str
   });
   if (gErr) throw gErr;
 
-  await svc.from("game_players").insert(
-    state.players.map((p) => ({
-      game_id: gameId,
-      player_id: p.id,
-      user_id: p.isBot ? null : p.id,
-      seat: p.seat,
-      is_bot: p.isBot,
-      status: "ACTIVE",
-    })),
-  );
+  // The rest only need the game row to exist, so run them together.
+  const tasks: PromiseLike<unknown>[] = [
+    svc.from("game_players").insert(
+      state.players.map((p) => ({
+        game_id: gameId,
+        player_id: p.id,
+        user_id: p.isBot ? null : p.id,
+        seat: p.seat,
+        is_bot: p.isBot,
+        status: "ACTIVE",
+      })),
+    ),
+    svc.from("game_snapshots").insert({ game_id: gameId, version: 1, state }),
+    svc.from("rooms").update({ game_id: gameId, status: "IN_PROGRESS" }).eq("id", roomId),
+    broadcastRoomChanged(roomId),
+    broadcastGameChanged(gameId, 1),
+  ];
   if (events.length) {
-    await svc
-      .from("game_events")
-      .insert(events.map((e, i) => ({ game_id: gameId, seq: i, type: e.type, payload: e.payload })));
+    tasks.push(
+      svc
+        .from("game_events")
+        .insert(events.map((e, i) => ({ game_id: gameId, seq: i, type: e.type, payload: e.payload }))),
+    );
   }
-  await svc.from("game_snapshots").insert({ game_id: gameId, version: 1, state });
-  await svc.from("rooms").update({ game_id: gameId, status: "IN_PROGRESS" }).eq("id", roomId);
-
-  await broadcastRoomChanged(roomId);
-  await broadcastGameChanged(gameId, 1);
+  await Promise.all(tasks);
   return gameId;
 }
 
