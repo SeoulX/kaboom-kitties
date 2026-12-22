@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bomb, Shield, Layers, Loader2, Trophy, X, Eye } from "lucide-react";
+import { Bomb, Shield, Layers, Loader2, Trophy, X, Eye, Film } from "lucide-react";
 import type { Card, CardType } from "@/lib/game-engine/types";
 import { CAT_CARD_TYPES } from "@/lib/game-engine/cards";
 import { PlayingCard } from "./PlayingCard";
@@ -10,6 +10,8 @@ import { TurnTimer } from "./TurnTimer";
 import { SoundToggle } from "./SoundToggle";
 import { useAudio } from "@/lib/client/AudioProvider";
 import type { SfxName } from "@/lib/client/sound";
+import { useFx } from "@/lib/client/fx/FxProvider";
+import { snapshotOf, deriveFxEvents, type FxSnapshot } from "@/lib/client/fx/director";
 import { CARD_VISUALS } from "./card-art";
 import { api, GameStateResponse } from "@/lib/client/api";
 
@@ -115,6 +117,16 @@ export function GameTable({
     setMusic(view.deckCount <= 5 ? "/music/tense-loop.mp3" : "/music/ingame-loop.mp3");
   }, [view.deckCount, view.status, setMusic]);
 
+  // Cinematic FX: diff the authoritative state and emit effects (deduped by id).
+  const { emit: emitFx, reducedMotion, setReducedMotion } = useFx();
+  const fxPrev = useRef<FxSnapshot>(snapshotOf(data.version, view));
+  useEffect(() => {
+    const next = snapshotOf(data.version, view);
+    emitFx(deriveFxEvents(fxPrev.current, next, me));
+    fxPrev.current = next;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.version]);
+
   async function act(a: Parameters<typeof api.sendAction>[1]) {
     if (busy) return;
     setBusy(true);
@@ -206,8 +218,17 @@ export function GameTable({
         style={{ backgroundImage: "url('/game-bg.jpg?v=3')" }}
       />
 
-      <div className="fixed right-4 top-4 z-40">
+      <div className="fixed right-4 top-4 z-40 flex flex-col items-end gap-2">
         <SoundToggle />
+        <button
+          type="button"
+          onClick={() => setReducedMotion(!reducedMotion)}
+          title={reducedMotion ? "Cinematics off (tap for full motion)" : "Full motion (tap to reduce)"}
+          className="grid h-11 w-11 place-items-center rounded-full border-[3px] border-ink bg-ivory cartoon-shadow"
+          aria-label={reducedMotion ? "Enable cinematics" : "Reduce motion"}
+        >
+          {reducedMotion ? <Film className="h-5 w-5 text-muted" /> : <Film className="h-5 w-5 text-ekpurple" />}
+        </button>
       </div>
 
       {/* Opponents */}

@@ -6,6 +6,8 @@ import { useSession } from "@/lib/client/session";
 import { useGameState } from "@/lib/client/useGameState";
 import { GameTable } from "@/components/game/GameTable";
 import { ChatPanel } from "@/components/ChatPanel";
+import { FxProvider } from "@/lib/client/fx/FxProvider";
+import { FxStage } from "@/components/game/fx/FxStage";
 
 export function GameClient({ gameId }: { gameId: string }) {
   const { userId } = useSession();
@@ -35,8 +37,9 @@ export function GameClient({ gameId }: { gameId: string }) {
   }
 
   return (
-    <>
+    <FxProvider>
       <GameTable gameId={gameId} data={data} refetch={refetch} />
+      <FxStage />
       {chatOpen ? (
         <div className="fixed left-4 top-4 z-40 w-72">
           <div className="relative">
@@ -58,6 +61,6 @@ export function GameClient({ gameId }: { gameId: string }) {
           <MessageCircle className="h-4 w-4 text-ekpurple" /> Chat
         </button>
       )}
-    </>
+    </FxProvider>
   );
 }
