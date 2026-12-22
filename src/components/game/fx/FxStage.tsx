@@ -375,7 +375,7 @@ export function FxStage() {
               tabIndex={-1}
               aria-label="Tap to skip effect, hold to fast-forward"
             />
-            <div className="pointer-events-none relative grid place-items-center">
+            <div className="pointer-events-none absolute inset-0 isolate grid place-items-center">
               {reducedMotion ? <FloatingText text={reducedLabel(current)} /> : <Cinematic e={current} />}
             </div>
             <div className="pointer-events-none absolute bottom-6 right-6 flex flex-col items-end gap-1">
