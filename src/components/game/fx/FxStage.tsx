@@ -6,6 +6,7 @@ import { FastForward } from "lucide-react";
 import { useFx } from "@/lib/client/fx/FxProvider";
 import type { FxEvent } from "@/lib/client/fx/types";
 import { CARD_VISUALS } from "../card-art";
+import { CHARACTERS, CAT_CHARACTER, ANNOUNCEMENTS } from "@/lib/assets";
 import { CutIn } from "./CutIn";
 import {
   Confetti,
@@ -51,7 +52,7 @@ function Cinematic({ e }: { e: FxEvent }) {
       <>
         <Vignette />
         <CutIn
-          img={CARD_VISUALS.EXPLODING_KITTEN.img}
+          img={CHARACTERS.bomb}
           title="Exploding Creature"
           subtitle="The fuse is lit..."
           color={CARD_VISUALS.EXPLODING_KITTEN.accent}
@@ -65,7 +66,7 @@ function Cinematic({ e }: { e: FxEvent }) {
       <>
         <Sparkles color="#6BCB77" />
         <CutIn
-          img={CARD_VISUALS.DEFUSE.img}
+          img={CHARACTERS.hero}
           title="Defuse!"
           subtitle="Safety Cat saves the day"
           color={CARD_VISUALS.DEFUSE.accent}
@@ -92,7 +93,7 @@ function Cinematic({ e }: { e: FxEvent }) {
       <>
         <ShuffleVortex />
         <CutIn
-          img={CARD_VISUALS.SHUFFLE.img}
+          img={CHARACTERS.wizard}
           title="Shuffle!"
           subtitle="Fate reshuffled"
           color={CARD_VISUALS.SHUFFLE.accent}
@@ -105,9 +106,9 @@ function Cinematic({ e }: { e: FxEvent }) {
     return (
       <>
         <CutIn
-          img={CARD_VISUALS.FAVOR.img}
+          img={CHARACTERS.cool}
           title="Favor!"
-          subtitle="Hand one over"
+          subtitle="You owe me one"
           color={CARD_VISUALS.FAVOR.accent}
           from="right"
         />
@@ -118,31 +119,31 @@ function Cinematic({ e }: { e: FxEvent }) {
   if (e.kind === "skip") {
     return (
       <CutIn
-        img={CARD_VISUALS.SKIP.img}
+        img={CHARACTERS.robot}
         title="Skip!"
-        subtitle="Not this turn"
+        subtitle="Your turn is over"
         color={CARD_VISUALS.SKIP.accent}
         from="right"
       />
     );
   }
   if (e.kind === "comboDouble") {
-    const v = e.cardType ? CARD_VISUALS[e.cardType] : CARD_VISUALS.CAT_COOL;
+    const img = (e.cardType && CAT_CHARACTER[e.cardType]) || CHARACTERS.cool;
     return (
       <>
         <Sparkles />
-        <CutIn img={v.img} title="Double Trouble!" subtitle="Steal a card" color="#FFC93C" from="left" />
+        <CutIn img={img} title="Cat Combo!" subtitle="Steal a card" color="#FFC93C" from="left" />
         <TransferCard toMe={!!e.mine} />
       </>
     );
   }
   if (e.kind === "comboTriple") {
-    const v = e.cardType ? CARD_VISUALS[e.cardType] : CARD_VISUALS.CAT_COOL;
+    const img = (e.cardType && CAT_CHARACTER[e.cardType]) || CHARACTERS.cool;
     return (
       <>
         <ImpactBurst color="#C780FA" size={440} />
         <Sparkles color="#C780FA" />
-        <CutIn img={v.img} title="Triple Cat Combo!" subtitle="Name your prize" color="#E84A91" from="left" />
+        <CutIn img={img} title="Triple Cat Combo!" subtitle="Steal activated" color="#E84A91" from="left" />
         <TransferCard toMe={!!e.mine} />
       </>
     );
@@ -151,7 +152,23 @@ function Cinematic({ e }: { e: FxEvent }) {
     return e.won ? (
       <>
         <Confetti />
-        <FloatingText text="Victory!" className="text-ekgreen" size="text-8xl" />
+        <motion.div
+          initial={{ scale: 0.5, opacity: 0, y: 20 }}
+          animate={{ scale: 1, opacity: 1, y: 0 }}
+          transition={{ type: "spring", stiffness: 200, damping: 15 }}
+          className="relative z-10 flex flex-col items-center gap-3"
+        >
+          <div className="relative h-[38vh] w-[28vh] overflow-hidden rounded-3xl border-[5px] border-ink cartoon-shadow">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={CHARACTERS.king} alt="" className="h-full w-full object-cover" />
+          </div>
+          <p
+            className="font-display text-7xl font-black uppercase text-ekgreen"
+            style={{ WebkitTextStroke: "2px #252525" }}
+          >
+            Victory!
+          </p>
+        </motion.div>
       </>
     ) : (
       <>
@@ -166,8 +183,8 @@ function Cinematic({ e }: { e: FxEvent }) {
       <>
         <RedFlash />
         <CutIn
-          img={CARD_VISUALS.ATTACK.img}
-          title="Attack!"
+          img={CHARACTERS.ninja}
+          title="Double Turn Attack!"
           subtitle="Take two turns, sucker"
           color={CARD_VISUALS.ATTACK.accent}
           from="left"
@@ -257,14 +274,24 @@ export function FxStage() {
               animate={{ scale: 1, y: 0, rotate: 0 }}
               exit={{ scale: 0.9, opacity: 0 }}
               transition={{ type: "spring", stiffness: 320, damping: 18 }}
-              className="rounded-2xl border-[4px] border-ink bg-ivory/95 px-9 py-3 cartoon-shadow"
             >
-              <p
-                className="font-display text-4xl font-black uppercase sm:text-5xl"
-                style={{ color: turnBanner.mine ? "#6BCB77" : "#252525", WebkitTextStroke: "1px #252525" }}
-              >
-                {turnBanner.mine ? "Your Turn!" : `${turnBanner.byName ?? "Player"}'s Turn`}
-              </p>
+              {turnBanner.mine ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={ANNOUNCEMENTS.yourTurn}
+                  alt="Your turn"
+                  className="h-auto w-[min(72vw,460px)] drop-shadow-[0_6px_0_rgba(37,37,37,0.25)]"
+                />
+              ) : (
+                <div className="rounded-2xl border-[4px] border-ink bg-ivory/95 px-9 py-3 cartoon-shadow">
+                  <p
+                    className="font-display text-4xl font-black uppercase text-ink sm:text-5xl"
+                    style={{ WebkitTextStroke: "1px #252525" }}
+                  >
+                    {`${turnBanner.byName ?? "Player"}'s Turn`}
+                  </p>
+                </div>
+              )}
             </motion.div>
           </motion.div>
         ) : null}
