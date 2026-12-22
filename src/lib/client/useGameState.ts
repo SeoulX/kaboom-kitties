@@ -12,6 +12,12 @@ export function useGameState(gameId: string | null) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Apply a state the caller already has (e.g. the action response), so a move
+  // renders immediately without a second round-trip. Ignores stale versions.
+  const applyState = useCallback((next: GameStateResponse) => {
+    setData((prev) => (prev && prev.version > next.version ? prev : next));
+  }, []);
+
   const refetch = useCallback(async () => {
     if (!gameId) return;
     setLoading(true);
@@ -51,5 +57,5 @@ export function useGameState(gameId: string | null) {
     };
   }, [gameId, refetch]);
 
-  return { data, error, loading, refetch };
+  return { data, error, loading, refetch, applyState };
 }

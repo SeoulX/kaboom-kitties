@@ -52,10 +52,12 @@ export function GameTable({
   gameId,
   data,
   refetch,
+  applyState,
 }: {
   gameId: string;
   data: GameStateResponse;
   refetch: () => void;
+  applyState?: (next: GameStateResponse) => void;
 }) {
   const view = data.view;
   const me = data.you;
@@ -180,14 +182,17 @@ export function GameTable({
     setBusy(true);
     setErr(null);
     try {
-      await api.sendAction(gameId, a);
+      const res = await api.sendAction(gameId, a);
       setSelected(new Set());
       setCombo(null);
+      // Render the move immediately from the action response (no second fetch).
+      if (res.state && applyState) applyState(res.state);
+      else refetch();
     } catch (e) {
       setErr((e as Error).message);
+      refetch(); // on failure, re-sync to the authoritative state
     } finally {
       setBusy(false);
-      refetch();
     }
   }
 
@@ -439,12 +444,12 @@ export function GameTable({
         <div className="flex items-end justify-center" style={{ perspective: "1200px" }}>
           {(() => {
             const n = hand.length;
-            // Card width (xl = 26vh tall, 150/216 aspect) in px, from the viewport.
-            const cardW = (vpH || 800) * 0.26 * (150 / 216);
+            // Card width (xl = 31vh tall, 150/216 aspect) in px, from the viewport.
+            const cardW = (vpH || 800) * 0.31 * (150 / 216);
             const avail = (fanW ? fanW - 48 : 1200) * 0.98;
             // Advance between adjacent cards: a loose fan when there's room,
             // tightening (more overlap) as the hand grows so it never overflows.
-            const preferredStep = cardW * 0.56;
+            const preferredStep = cardW * 0.64;
             const step =
               n > 1
                 ? Math.max(cardW * 0.16, Math.min(preferredStep, (avail - cardW) / (n - 1)))
@@ -458,7 +463,7 @@ export function GameTable({
               const offset = i - mid;
               const isHov = hovered === c.id;
               const transform = isHov
-                ? "translateY(-16%) rotate(0deg) scale(1.32)"
+                ? "translateY(-24%) rotate(0deg) scale(1.55)"
                 : `translateY(${Math.abs(offset) * 1.1}%) rotate(${offset * spreadDeg}deg)`;
               return (
                 <div

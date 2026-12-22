@@ -5,11 +5,11 @@ import { CardType } from "@/lib/game-engine/types";
 import { CARD_VISUALS, CARD_BACK_SRC } from "./card-art";
 
 const SIZES = {
-  sm: "w-[76px] h-[110px] rounded-lg",
-  md: "w-[104px] h-[150px] rounded-xl",
-  lg: "w-[150px] h-[216px] rounded-2xl",
-  // Viewport-sized: roughly a quarter of the screen height, aspect kept.
-  xl: "h-[26vh] aspect-[150/216] rounded-2xl",
+  sm: "w-[88px] h-[127px] rounded-lg",
+  md: "w-[120px] h-[173px] rounded-xl",
+  lg: "w-[172px] h-[248px] rounded-2xl",
+  // Viewport-sized: aspect kept. Tall enough that the card's name and text read.
+  xl: "h-[31vh] aspect-[150/216] rounded-2xl",
 } as const;
 
 export interface PlayingCardProps {
@@ -45,7 +45,7 @@ export function PlayingCard({
           src={CARD_BACK_SRC}
           alt="Card back"
           fill
-          sizes="150px"
+          sizes="320px"
           className="scale-[1.04] object-cover"
           priority={priority}
         />
@@ -61,7 +61,7 @@ export function PlayingCard({
       src={v.img}
       alt={v.name}
       fill
-      sizes="150px"
+      sizes="320px"
       className="scale-[1.04] object-cover"
       priority={priority}
     />

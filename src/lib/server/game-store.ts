@@ -229,12 +229,26 @@ export async function startGame(roomId: string, hostUserId: string): Promise<str
   return gameId;
 }
 
-/** Apply a player's action authoritatively. Retries on version conflicts. */
+/** The caller's sanitized view, built from an already-computed state (no extra read). */
+function sanitizedView(roomId: string, version: number, state: GameState, userId: string) {
+  return {
+    version,
+    you: userId,
+    roomId,
+    view: sanitizeFor(state, userId),
+    mustAct: whoMustAct(state),
+    combos: availableCombos(state, userId),
+  };
+}
+
+/** Apply a player's action authoritatively. Retries on version conflicts.
+ * Returns the acting player's fresh sanitized state so the client can render it
+ * immediately, without a second round-trip to the /state route. */
 export async function applyPlayerAction(
   gameId: string,
   userId: string,
   action: GameAction,
-): Promise<{ version: number }> {
+): Promise<{ version: number; state: ReturnType<typeof sanitizedView> }> {
   for (let attempt = 0; attempt < 4; attempt++) {
     const row = await loadGameRow(gameId);
     if (!getPlayer(row.state, userId)) throw new ForbiddenError("NOT_IN_GAME");
@@ -250,7 +264,7 @@ export async function applyPlayerAction(
 
     try {
       const version = await persistTransition(row, newState, events);
-      return { version };
+      return { version, state: sanitizedView(row.room_id, version, newState, userId) };
     } catch (e) {
       if (e instanceof ConcurrencyError) continue; // reload and retry
       throw e;

@@ -11,7 +11,7 @@ import { FxStage } from "@/components/game/fx/FxStage";
 
 export function GameClient({ gameId }: { gameId: string }) {
   const { userId } = useSession();
-  const { data, error, refetch } = useGameState(userId ? gameId : null);
+  const { data, error, refetch, applyState } = useGameState(userId ? gameId : null);
   const [chatOpen, setChatOpen] = useState(false);
 
   if (error) {
@@ -38,7 +38,7 @@ export function GameClient({ gameId }: { gameId: string }) {
 
   return (
     <FxProvider>
-      <GameTable gameId={gameId} data={data} refetch={refetch} />
+      <GameTable gameId={gameId} data={data} refetch={refetch} applyState={applyState} />
       <FxStage />
       {chatOpen ? (
         <div className="fixed left-4 top-4 z-40 w-72">

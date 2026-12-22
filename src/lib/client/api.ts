@@ -48,7 +48,10 @@ export const api = {
   leaveRoom: (roomId: string) => post<{ ok: true }>(`/api/rooms/${roomId}/leave`),
   startGame: (roomId: string) => post<{ gameId: string }>(`/api/rooms/${roomId}/start`),
   sendAction: (gameId: string, action: ClientAction) =>
-    post<{ ok: true; version: number }>(`/api/games/${gameId}/action`, action),
+    post<{ ok: true; version: number; state: GameStateResponse }>(
+      `/api/games/${gameId}/action`,
+      action,
+    ),
   fetchState: async (gameId: string): Promise<GameStateResponse> => {
     const res = await fetch(`/api/games/${gameId}/state`);
     const json = await res.json().catch(() => ({}));

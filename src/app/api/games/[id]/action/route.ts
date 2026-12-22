@@ -8,8 +8,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const userId = await requireUserId();
     const { id } = await params;
     const action = ActionSchema.parse(await readJson(req));
-    const { version } = await applyPlayerAction(id, userId, toGameAction(action));
-    return NextResponse.json({ ok: true, version });
+    const { version, state } = await applyPlayerAction(id, userId, toGameAction(action));
+    return NextResponse.json({ ok: true, version, state });
   } catch (e) {
     return errorResponse(e);
   }
