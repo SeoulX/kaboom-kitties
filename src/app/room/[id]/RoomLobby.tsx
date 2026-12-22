@@ -7,6 +7,8 @@ import { getBrowserSupabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/client/session";
 import { api } from "@/lib/client/api";
 import { ChatPanel } from "@/components/ChatPanel";
+import { SoundToggle } from "@/components/game/SoundToggle";
+import { useAudio } from "@/lib/client/AudioProvider";
 
 interface RoomBot {
   id: string;
@@ -39,6 +41,11 @@ export function RoomLobby({ roomId }: { roomId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const { setMusic } = useAudio();
+
+  useEffect(() => {
+    setMusic("/music/lobby-loop.mp3");
+  }, [setMusic]);
 
   const load = useCallback(async () => {
     const supabase = getBrowserSupabase();
@@ -127,6 +134,9 @@ export function RoomLobby({ roomId }: { roomId: string }) {
 
   return (
     <main className="min-h-screen bg-cream px-6 py-10 text-ink">
+      <div className="fixed right-4 top-4 z-40">
+        <SoundToggle />
+      </div>
       <div className="mx-auto w-full max-w-2xl">
         <button onClick={() => router.push("/")} className="mb-6 text-sm font-bold text-secondary hover:text-ink">
           ← Kaboom Kitties

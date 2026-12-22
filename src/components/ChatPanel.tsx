@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { Send, MessageCircle } from "lucide-react";
 import { getBrowserSupabase } from "@/lib/supabase/client";
+import { useAudio } from "@/lib/client/AudioProvider";
 
 interface Msg {
   id: string;
@@ -32,6 +33,9 @@ export function ChatPanel({
   const [username, setUsername] = useState("Player");
   const channelRef = useRef<RealtimeChannel | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const { playSfx } = useAudio();
+  const playSfxRef = useRef(playSfx);
+  playSfxRef.current = playSfx;
 
   useEffect(() => {
     if (!roomId || !userId) return;
@@ -67,6 +71,7 @@ export function ChatPanel({
       .channel(`chat:${roomId}`)
       .on("broadcast", { event: "msg" }, (p: { payload: Msg }) => {
         const m = p.payload;
+        playSfxRef.current("chat");
         setMsgs((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
       })
       .subscribe();

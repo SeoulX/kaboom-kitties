@@ -7,10 +7,33 @@ import type { Card, CardType } from "@/lib/game-engine/types";
 import { CAT_CARD_TYPES } from "@/lib/game-engine/cards";
 import { PlayingCard } from "./PlayingCard";
 import { TurnTimer } from "./TurnTimer";
+import { SoundToggle } from "./SoundToggle";
+import { useAudio } from "@/lib/client/AudioProvider";
+import type { SfxName } from "@/lib/client/sound";
 import { CARD_VISUALS } from "./card-art";
 import { api, GameStateResponse } from "@/lib/client/api";
 
 const PLAYABLE_SINGLES: CardType[] = ["SKIP", "ATTACK", "SHUFFLE", "SEE_THE_FUTURE", "FAVOR"];
+
+// The sound a newly discarded card makes. Cat cards and anything else just land.
+function soundForCard(type: CardType): SfxName {
+  switch (type) {
+    case "SKIP":
+      return "skip";
+    case "ATTACK":
+      return "attack";
+    case "SHUFFLE":
+      return "shuffle";
+    case "SEE_THE_FUTURE":
+      return "future";
+    case "NOPE":
+      return "nope";
+    case "DEFUSE":
+      return "defuse";
+    default:
+      return "play";
+  }
+}
 const ALL_TYPES = Object.keys(CARD_VISUALS) as CardType[];
 
 type ComboMode = "favor" | "pair" | "triple" | "five";
@@ -42,6 +65,7 @@ export function GameTable({
   const [hovered, setHovered] = useState<string | null>(null);
   const [drawFx, setDrawFx] = useState(0);
   const prevDeck = useRef(view.deckCount);
+  const { playSfx, setMusic } = useAudio();
 
   // Fire the "card lifts off the deck" animation whenever the deck shrinks.
   useEffect(() => {
@@ -53,6 +77,43 @@ export function GameTable({
   const isMyTurn = view.status === "IN_PROGRESS" && view.currentPlayerId === me;
   const opponents = view.players.filter((p) => p.id !== me);
   const aliveTargets = view.players.filter((p) => p.id !== me && p.alive);
+
+  // Sound effects, driven by authoritative state deltas (so bots trigger them too).
+  const prevSnap = useRef({
+    deck: view.deckCount,
+    discardId: view.discardTop?.id ?? "",
+    status: view.status,
+    alive: view.players.filter((p) => p.alive).length,
+    myTurn: isMyTurn,
+  });
+  useEffect(() => {
+    const prev = prevSnap.current;
+    const alive = view.players.filter((p) => p.alive).length;
+    if (view.deckCount < prev.deck) playSfx("draw");
+    if (view.discardTop && view.discardTop.id !== prev.discardId) {
+      playSfx(soundForCard(view.discardTop.type));
+    }
+    if (alive < prev.alive) playSfx("explode");
+    else if (prev.status === "AWAITING_DEFUSE" && view.status !== "AWAITING_DEFUSE") playSfx("defuse");
+    if (isMyTurn && !prev.myTurn) playSfx("turn");
+    if (view.status === "FINISHED" && prev.status !== "FINISHED") {
+      playSfx(view.winnerId === me ? "win" : "lose");
+    }
+    prevSnap.current = {
+      deck: view.deckCount,
+      discardId: view.discardTop?.id ?? "",
+      status: view.status,
+      alive,
+      myTurn: isMyTurn,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.version]);
+
+  // Background music: tense when the deck runs low, cozy otherwise.
+  useEffect(() => {
+    if (view.status === "FINISHED") return;
+    setMusic(view.deckCount <= 5 ? "/music/tense-loop.mp3" : "/music/ingame-loop.mp3");
+  }, [view.deckCount, view.status, setMusic]);
 
   async function act(a: Parameters<typeof api.sendAction>[1]) {
     if (busy) return;
@@ -144,6 +205,10 @@ export function GameTable({
         className="absolute inset-0 -z-10 bg-cover bg-center"
         style={{ backgroundImage: "url('/game-bg.jpg?v=3')" }}
       />
+
+      <div className="fixed right-4 top-4 z-40">
+        <SoundToggle />
+      </div>
 
       {/* Opponents */}
       <div className="flex flex-wrap items-start justify-center gap-4 px-6 pt-6">

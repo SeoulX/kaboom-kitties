@@ -1,16 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Users, LogIn, Loader2, Zap } from "lucide-react";
 import { ensureSignedIn } from "@/lib/supabase/client";
 import { api } from "@/lib/client/api";
+import { useAudio } from "@/lib/client/AudioProvider";
+import { SoundToggle } from "@/components/game/SoundToggle";
 
 export function PlayPanel() {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState<"create" | "join" | "quick" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { setMusic } = useAudio();
+
+  useEffect(() => {
+    setMusic("/music/lobby-loop.mp3");
+  }, [setMusic]);
 
   async function quick() {
     setBusy("quick");
@@ -54,7 +61,10 @@ export function PlayPanel() {
   }
 
   return (
-    <div className="paper-grain rounded-3xl border-[3px] border-ink bg-ivory p-6 cartoon-shadow">
+    <div className="paper-grain relative rounded-3xl border-[3px] border-ink bg-ivory p-6 cartoon-shadow">
+      <div className="fixed right-4 top-4 z-40">
+        <SoundToggle />
+      </div>
       <button
         onClick={quick}
         disabled={busy !== null}

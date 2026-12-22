@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useAudio } from "@/lib/client/AudioProvider";
 
 /**
  * Self-contained turn countdown. It re-renders only itself each second (not the
@@ -21,15 +22,21 @@ export function TurnTimer({
   const [left, setLeft] = useState(seconds);
   const onExpireRef = useRef(onExpire);
   onExpireRef.current = onExpire;
+  const { playSfx } = useAudio();
+  const lastTick = useRef(seconds);
 
   useEffect(() => {
     setLeft(seconds);
+    lastTick.current = seconds;
     if (!active) return;
     let fired = false;
     const start = Date.now();
     const id = setInterval(() => {
       const rem = Math.max(0, seconds - Math.floor((Date.now() - start) / 1000));
       setLeft(rem);
+      // Audible countdown over the final seconds.
+      if (rem < lastTick.current && rem <= 5 && rem >= 1) playSfx("tick");
+      lastTick.current = rem;
       if (rem <= 0 && !fired) {
         fired = true;
         clearInterval(id);
@@ -37,7 +44,7 @@ export function TurnTimer({
       }
     }, 250);
     return () => clearInterval(id);
-  }, [active, resetKey, seconds]);
+  }, [active, resetKey, seconds, playSfx]);
 
   if (!active) return null;
   const danger = left <= 5;
