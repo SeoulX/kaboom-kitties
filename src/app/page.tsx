@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Bomb, Users, Zap, Bot, ShieldCheck } from "lucide-react";
 import { PlayingCard } from "@/components/game/PlayingCard";
 import { PlayPanel } from "@/components/PlayPanel";
+import { AuthButton } from "@/components/AuthButton";
 import { CARD_VISUALS, SCENES } from "@/components/game/card-art";
 import { CARD_META } from "@/lib/game-engine/cards";
 import { CardType } from "@/lib/game-engine/types";
@@ -74,8 +75,9 @@ export default function Home() {
           <Bomb className="text-ekred" /> Kaboom Kitties
         </div>
         <nav className="flex items-center gap-5 text-sm font-bold">
-          <a href="#how-to-play" className="hover:text-ekred">How to play</a>
-          <a href="#modes" className="hover:text-ekred">Modes</a>
+          <a href="#how-to-play" className="hidden hover:text-ekred sm:inline">How to play</a>
+          <a href="#modes" className="hidden hover:text-ekred sm:inline">Modes</a>
+          <AuthButton />
         </nav>
       </header>
 
