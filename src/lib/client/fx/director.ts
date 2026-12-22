@@ -68,10 +68,11 @@ export function deriveFxEvents(prev: FxSnapshot, next: FxSnapshot, meId: string)
   if (next.discardId && next.discardId !== prev.discardId) {
     const t = next.discardType;
     const delta = next.discardLen - prev.discardLen;
+    const mine = next.currentId === meId;
     if (t && isCat(t) && next.alive === prev.alive && delta === 2) {
-      out.push({ id: `double:${next.discardId}`, kind: "comboDouble", priority: "cinematic", ttl: 2200, cardType: t });
+      out.push({ id: `double:${next.discardId}`, kind: "comboDouble", priority: "cinematic", ttl: 2200, cardType: t, mine });
     } else if (t && isCat(t) && next.alive === prev.alive && delta === 3) {
-      out.push({ id: `triple:${next.discardId}`, kind: "comboTriple", priority: "cinematic", ttl: 2400, cardType: t });
+      out.push({ id: `triple:${next.discardId}`, kind: "comboTriple", priority: "cinematic", ttl: 2400, cardType: t, mine });
     } else if (t && t !== "EXPLODING_KITTEN") {
       const kind =
         t === "SHUFFLE" ? "shuffle" : t === "NOPE" ? "nope" : t === "FAVOR" ? "favor" : "cardPlayed";
@@ -82,6 +83,7 @@ export function deriveFxEvents(prev: FxSnapshot, next: FxSnapshot, meId: string)
         priority: cinematic ? "cinematic" : "normal",
         ttl: cinematic ? 2000 : 1300,
         cardType: t,
+        mine,
       });
     }
   }

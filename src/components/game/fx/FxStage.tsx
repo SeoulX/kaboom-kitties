@@ -14,6 +14,7 @@ import {
   RedFlash,
   ShuffleVortex,
   Sparkles,
+  TransferCard,
   Vignette,
 } from "./primitives";
 
@@ -87,13 +88,16 @@ function Cinematic({ e }: { e: FxEvent }) {
   }
   if (e.kind === "favor") {
     return (
-      <CutIn
-        img={CARD_VISUALS.FAVOR.img}
-        title="Favor!"
-        subtitle="Hand one over"
-        color={CARD_VISUALS.FAVOR.accent}
-        from="right"
-      />
+      <>
+        <CutIn
+          img={CARD_VISUALS.FAVOR.img}
+          title="Favor!"
+          subtitle="Hand one over"
+          color={CARD_VISUALS.FAVOR.accent}
+          from="right"
+        />
+        <TransferCard toMe={!!e.mine} />
+      </>
     );
   }
   if (e.kind === "comboDouble") {
@@ -102,6 +106,7 @@ function Cinematic({ e }: { e: FxEvent }) {
       <>
         <Sparkles />
         <CutIn img={v.img} title="Double Trouble!" subtitle="Steal a card" color="#FFC93C" from="left" />
+        <TransferCard toMe={!!e.mine} />
       </>
     );
   }
@@ -112,6 +117,7 @@ function Cinematic({ e }: { e: FxEvent }) {
         <ImpactBurst color="#C780FA" size={440} />
         <Sparkles color="#C780FA" />
         <CutIn img={v.img} title="Triple Cat Combo!" subtitle="Name your prize" color="#E84A91" from="left" />
+        <TransferCard toMe={!!e.mine} />
       </>
     );
   }

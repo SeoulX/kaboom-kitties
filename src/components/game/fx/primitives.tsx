@@ -4,7 +4,29 @@
 // animates only transform/opacity (cheap, GPU-friendly), and is kept small so
 // several can run at once on mobile. Compose them into cinematics in FxStage.
 
+import Image from "next/image";
 import { motion } from "framer-motion";
+import { CARD_BACK_SRC } from "../card-art";
+
+/** A face-down card flying between the opponents row and your hand (a steal/favor). */
+export function TransferCard({ toMe }: { toMe: boolean }) {
+  return (
+    <motion.div
+      initial={{ y: toMe ? "-34vh" : "34vh", x: toMe ? "9vw" : "-9vw", rotate: toMe ? -14 : 14, opacity: 0, scale: 0.8 }}
+      animate={{
+        y: toMe ? "36vh" : "-36vh",
+        x: 0,
+        rotate: toMe ? [-14, 0, 8] : [14, 0, -8],
+        opacity: [0, 1, 1, 0],
+        scale: [0.8, 1, 1, 0.9],
+      }}
+      transition={{ duration: 1.1, ease: "easeInOut", times: [0, 0.2, 0.8, 1] }}
+      className="pointer-events-none absolute left-1/2 top-1/2 -ml-[52px] -mt-[75px] h-[150px] w-[104px] overflow-hidden rounded-xl border-[3px] border-ink cartoon-shadow"
+    >
+      <Image src={CARD_BACK_SRC} alt="" fill sizes="110px" className="scale-105 object-cover" />
+    </motion.div>
+  );
+}
 
 export function FloatingText({
   text,

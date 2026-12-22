@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bomb, Shield, Layers, Loader2, Trophy, X, Eye, Film } from "lucide-react";
+import { Bomb, Shield, Loader2, Trophy, Eye, Film } from "lucide-react";
 import type { Card, CardType } from "@/lib/game-engine/types";
 import { CAT_CARD_TYPES } from "@/lib/game-engine/cards";
 import { PlayingCard } from "./PlayingCard";
+import { PlayerAvatar, type Mood } from "./PlayerAvatar";
 import { TurnTimer } from "./TurnTimer";
 import { SoundToggle } from "./SoundToggle";
 import { useAudio } from "@/lib/client/AudioProvider";
@@ -79,6 +80,16 @@ export function GameTable({
   const isMyTurn = view.status === "IN_PROGRESS" && view.currentPlayerId === me;
   const opponents = view.players.filter((p) => p.id !== me);
   const aliveTargets = view.players.filter((p) => p.id !== me && p.alive);
+  const faceIndexById = new Map(view.players.map((p, i) => [p.id, i] as const));
+  const meP = view.players.find((p) => p.id === me) ?? null;
+  const moodOf = (p: { id: string; alive: boolean }): Mood => {
+    if (!p.alive) return "eliminated";
+    if (view.status === "FINISHED") return view.winnerId === p.id ? "victory" : "idle";
+    if (view.status === "AWAITING_DEFUSE" && view.pending.defuse?.playerId === p.id) return "shocked";
+    if (view.status === "AWAITING_KITTEN_PLACEMENT" && view.pending.kittenPlacement?.playerId === p.id) return "shocked";
+    if (view.status === "AWAITING_FAVOR_RESPONSE" && view.pending.favor?.targetId === p.id) return "shocked";
+    return "idle";
+  };
 
   // Sound effects, driven by authoritative state deltas (so bots trigger them too).
   const prevSnap = useRef({
@@ -126,6 +137,14 @@ export function GameTable({
     fxPrev.current = next;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.version]);
+
+  // Auto-dismiss the See-the-Future reveal after a few seconds.
+  useEffect(() => {
+    if (!view.you.seeFuture?.length) return;
+    const key = view.you.seeFuture.join("|");
+    const t = setTimeout(() => setFutureDismissed(key), 5000);
+    return () => clearTimeout(t);
+  }, [view.you.seeFuture]);
 
   async function act(a: Parameters<typeof api.sendAction>[1]) {
     if (busy) return;
@@ -232,24 +251,35 @@ export function GameTable({
       </div>
 
       {/* Opponents */}
-      <div className="flex flex-wrap items-start justify-center gap-4 px-6 pt-6">
+      <div className="flex flex-wrap items-start justify-center gap-7 px-6 pt-6">
         {opponents.map((p) => (
-          <div
+          <PlayerAvatar
             key={p.id}
-            className={`rounded-2xl border-[3px] border-ink px-4 py-3 text-center ${
-              view.currentPlayerId === p.id ? "bg-ekyellow" : "bg-ivory"
-            } ${!p.alive ? "opacity-50 saturate-50" : ""}`}
-          >
-            <p className="font-display font-bold">
-              {p.name} {!p.alive ? "💀" : ""} {p.isBot ? "🤖" : ""}
-            </p>
-            <div className="mt-1 flex items-center justify-center gap-1 text-sm text-secondary">
-              <Layers className="h-4 w-4" /> {p.handCount} cards
-              {!p.connected ? <span className="text-ekred">• offline</span> : null}
-            </div>
-          </div>
+            name={p.name}
+            faceIndex={faceIndexById.get(p.id) ?? 0}
+            handCount={p.handCount}
+            isBot={p.isBot}
+            isTurn={view.currentPlayerId === p.id}
+            mood={moodOf(p)}
+            connected={p.connected}
+          />
         ))}
       </div>
+
+      {/* Your own avatar, bottom corner. */}
+      {meP ? (
+        <div className="fixed bottom-6 left-6 z-30">
+          <PlayerAvatar
+            me
+            name={meP.name}
+            faceIndex={faceIndexById.get(me) ?? 0}
+            handCount={meP.handCount}
+            isTurn={isMyTurn}
+            mood={moodOf(meP)}
+            size={92}
+          />
+        </div>
+      ) : null}
 
       {/* Center: deck + discard + status */}
       <div className="mt-10 flex flex-col items-center gap-3">
@@ -398,27 +428,53 @@ export function GameTable({
         </p>
       </div>
 
-      {/* See the Future peek (non-blocking) */}
-      {future && future.length && futureDismissed !== futureKey ? (
-        <div className="fixed bottom-40 right-6 z-40 rounded-2xl border-[3px] border-ink bg-ivory p-4 cartoon-shadow">
-          <div className="flex items-center justify-between gap-6">
-            <p className="flex items-center gap-2 font-display font-bold">
-              <Eye className="h-4 w-4 text-ekpurple" /> Top of deck
-            </p>
-            <button onClick={() => setFutureDismissed(futureKey)} aria-label="Dismiss">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="mt-2 flex gap-2">
-            {future.map((t, i) => (
-              <div key={i} className="text-center">
-                <PlayingCard type={t} size="sm" />
-                <p className="mt-1 text-xs text-muted">{i === 0 ? "next" : `+${i}`}</p>
+      {/* See the Future: a cinematic reveal, shown only to you (non-blocking). */}
+      <AnimatePresence>
+        {future && future.length && futureDismissed !== futureKey ? (
+          <motion.div
+            key="future"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="pointer-events-none fixed inset-0 z-40 grid place-items-center"
+          >
+            <div className="absolute inset-0 bg-ekpurple/20 backdrop-blur-[1.5px]" />
+            <motion.div
+              initial={{ scale: 0.7, y: 24, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 260, damping: 20 }}
+              className="relative flex flex-col items-center"
+            >
+              <p className="mb-5 flex items-center gap-2 font-display text-3xl font-black uppercase text-ekpurple drop-shadow-[0_3px_0_rgba(37,37,37,0.35)]">
+                <Eye className="h-7 w-7" /> See the Future
+              </p>
+              <div className="flex items-end gap-5" style={{ perspective: 1000 }}>
+                {future.map((t, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ rotateY: 180, y: 40, opacity: 0 }}
+                    animate={{ rotateY: 0, y: 0, opacity: 1 }}
+                    transition={{ delay: 0.15 + i * 0.2, type: "spring", stiffness: 220, damping: 18 }}
+                    style={{ transformStyle: "preserve-3d" }}
+                  >
+                    <PlayingCard type={t} size="lg" />
+                    <p className="mt-2 text-center font-display font-bold text-ivory drop-shadow-[0_2px_0_rgba(37,37,37,0.6)]">
+                      {i === 0 ? "Next" : `+${i}`}
+                    </p>
+                  </motion.div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
+              <button
+                onClick={() => setFutureDismissed(futureKey)}
+                className="pointer-events-auto mt-6 rounded-2xl border-[3px] border-ink bg-ekyellow px-7 py-2 font-display font-bold cartoon-shadow transition hover:brightness-105 active:translate-y-0.5"
+              >
+                Got it
+              </button>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       {/* Defuse */}
       {amDefusing ? (
