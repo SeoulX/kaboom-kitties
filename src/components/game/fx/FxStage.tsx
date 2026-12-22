@@ -25,6 +25,8 @@ const VOICE_FOR: Partial<Record<FxKind, VoiceName>> = {
   comboFive: "triple",
 };
 import {
+  AnnouncementArt,
+  BlastSprite,
   Confetti,
   FloatingText,
   ImpactBurst,
@@ -43,21 +45,16 @@ function Cinematic({ e }: { e: FxEvent }) {
     return (
       <>
         <RedFlash />
-        <ImpactBurst color="#FF6B6B" size={460} />
+        <BlastSprite />
         <motion.div
-          initial={{ scale: 0.6, opacity: 0 }}
-          animate={{ scale: [0.6, 1.15, 1], opacity: 1 }}
-          transition={{ duration: 0.5 }}
-          className="relative z-10 flex flex-col items-center gap-1"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3 }}
+          className="relative z-10 flex flex-col items-center gap-3"
         >
-          <p
-            className="font-display text-7xl font-black uppercase text-ekred"
-            style={{ WebkitTextStroke: "2px #252525" }}
-          >
-            Boom!
-          </p>
+          <AnnouncementArt src={ANNOUNCEMENTS.eliminated} className="h-auto w-[min(74vw,460px)]" />
           <p className="font-display text-2xl font-black uppercase text-ivory drop-shadow-[0_2px_0_rgba(37,37,37,0.9)]">
-            {e.mine ? "You have been eliminated!" : `${e.targetName ?? "A player"} is out!`}
+            {e.mine ? "You're out!" : `${e.targetName ?? "A player"} is out!`}
           </p>
         </motion.div>
       </>
@@ -67,6 +64,9 @@ function Cinematic({ e }: { e: FxEvent }) {
     return (
       <>
         <Vignette />
+        <div className="absolute inset-x-0 top-[11%] flex justify-center">
+          <AnnouncementArt src={ANNOUNCEMENTS.danger} className="h-auto w-[min(58vw,320px)]" />
+        </div>
         <CutIn
           img={CHARACTERS.bomb}
           title="Exploding Creature"
@@ -196,24 +196,19 @@ function Cinematic({ e }: { e: FxEvent }) {
           initial={{ scale: 0.5, opacity: 0, y: 20 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 200, damping: 15 }}
-          className="relative z-10 flex flex-col items-center gap-3"
+          className="relative z-10 flex flex-col items-center gap-4"
         >
-          <div className="relative h-[38vh] w-[28vh] overflow-hidden rounded-3xl border-[5px] border-ink cartoon-shadow">
+          <div className="relative h-[34vh] w-[25vh] overflow-hidden rounded-3xl border-[5px] border-ink cartoon-shadow">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={CHARACTERS.king} alt="" className="h-full w-full object-cover" />
           </div>
-          <p
-            className="font-display text-7xl font-black uppercase text-ekgreen"
-            style={{ WebkitTextStroke: "2px #252525" }}
-          >
-            Victory!
-          </p>
+          <AnnouncementArt src={ANNOUNCEMENTS.finalPlayer} className="h-auto w-[min(70vw,380px)]" />
         </motion.div>
       </>
     ) : (
       <>
         <Vignette />
-        <FloatingText text="Eliminated" className="text-ekred" size="text-6xl" />
+        <AnnouncementArt src={ANNOUNCEMENTS.gameOver} className="h-auto w-[min(76vw,440px)]" />
       </>
     );
   }
@@ -222,9 +217,12 @@ function Cinematic({ e }: { e: FxEvent }) {
     return (
       <>
         <RedFlash />
+        <div className="absolute inset-x-0 top-[11%] flex justify-center">
+          <AnnouncementArt src={ANNOUNCEMENTS.doubleTurn} className="h-auto w-[min(58vw,320px)]" />
+        </div>
         <CutIn
           img={CHARACTERS.ninja}
-          title="Double Turn Attack!"
+          title="Attack!"
           subtitle="Take two turns, sucker"
           color={CARD_VISUALS.ATTACK.accent}
           from="left"

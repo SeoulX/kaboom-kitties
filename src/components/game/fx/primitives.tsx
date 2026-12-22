@@ -7,6 +7,45 @@
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { CARD_BACK_SRC } from "../card-art";
+import { FX_SPRITES } from "@/lib/assets";
+
+/** A hand-lettered announcement graphic that slams in comic-book style. */
+export function AnnouncementArt({
+  src,
+  className = "h-auto w-[min(72vw,440px)]",
+  reduced = false,
+}: {
+  src: string;
+  className?: string;
+  reduced?: boolean;
+}) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <motion.img
+      src={src}
+      alt=""
+      initial={reduced ? { opacity: 0 } : { scale: 1.7, rotate: -9, opacity: 0 }}
+      animate={reduced ? { opacity: 1 } : { scale: [1.7, 0.92, 1], rotate: [-9, 2, 0], opacity: 1 }}
+      transition={reduced ? { duration: 0.2 } : { duration: 0.5, times: [0, 0.62, 1], ease: "backOut" }}
+      className={`pointer-events-none select-none drop-shadow-[0_8px_0_rgba(37,37,37,0.3)] ${className}`}
+    />
+  );
+}
+
+/** The big comic kaboom sprite, bursting outward behind an elimination. */
+export function BlastSprite({ reduced = false }: { reduced?: boolean }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <motion.img
+      src={FX_SPRITES.explosion}
+      alt=""
+      initial={reduced ? { opacity: 0 } : { scale: 0.2, opacity: 0, rotate: -12 }}
+      animate={reduced ? { opacity: 0.9 } : { scale: [0.2, 1.15, 1], opacity: [0, 1, 1], rotate: [-12, 4, 0] }}
+      transition={reduced ? { duration: 0.2 } : { duration: 0.55, ease: "easeOut" }}
+      className="pointer-events-none absolute left-1/2 top-1/2 h-[70vh] w-auto -translate-x-1/2 -translate-y-1/2 select-none"
+    />
+  );
+}
 
 /** A face-down card flying between the opponents row and your hand (a steal/favor). */
 export function TransferCard({ toMe }: { toMe: boolean }) {

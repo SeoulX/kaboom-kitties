@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bomb, Shield, Loader2, Trophy, Eye, Film } from "lucide-react";
+import { Bomb, Shield, Loader2, Eye, Film } from "lucide-react";
 import type { Card, CardType } from "@/lib/game-engine/types";
 import { CAT_CARD_TYPES } from "@/lib/game-engine/cards";
 import { PlayingCard } from "./PlayingCard";
@@ -14,13 +14,13 @@ import { sound, type SfxName } from "@/lib/client/sound";
 import { useFx } from "@/lib/client/fx/FxProvider";
 import { snapshotOf, deriveFxEvents, type FxSnapshot } from "@/lib/client/fx/director";
 import { CARD_VISUALS } from "./card-art";
+import { ANNOUNCEMENTS, CHARACTERS } from "@/lib/assets";
 import { api, GameStateResponse } from "@/lib/client/api";
 
 const PLAYABLE_SINGLES: CardType[] = ["SKIP", "ATTACK", "SHUFFLE", "SEE_THE_FUTURE", "FAVOR"];
 
-// TEMP: turn timer / auto-draw disabled while we iterate on the UI.
-// Set back to true to re-enable the countdown and auto-draw on expiry.
-const TIMER_ENABLED = false;
+// Turn timer / auto-draw. Re-enabled after the UI pass.
+const TIMER_ENABLED = true;
 
 // The sound a newly discarded card makes. Cat cards and anything else just land.
 function soundForCard(type: CardType): SfxName {
@@ -71,6 +71,7 @@ export function GameTable({
   const [futureDismissed, setFutureDismissed] = useState<string>("");
   const [hovered, setHovered] = useState<string | null>(null);
   const [drawFx, setDrawFx] = useState(0);
+  const [showEnd, setShowEnd] = useState(false);
   const prevDeck = useRef(view.deckCount);
   const { playSfx, setMusic } = useAudio();
 
@@ -175,6 +176,16 @@ export function GameTable({
     const t = setTimeout(() => setFutureDismissed(key), 5000);
     return () => clearTimeout(t);
   }, [view.you.seeFuture]);
+
+  // Let the win/defeat cinematic breathe before the end screen covers it.
+  useEffect(() => {
+    if (view.status !== "FINISHED") {
+      setShowEnd(false);
+      return;
+    }
+    const t = setTimeout(() => setShowEnd(true), reducedMotion ? 450 : 3200);
+    return () => clearTimeout(t);
+  }, [view.status, reducedMotion]);
 
   async function act(a: Parameters<typeof api.sendAction>[1]) {
     if (busy) return;
@@ -668,14 +679,26 @@ export function GameTable({
         </Modal>
       ) : null}
 
-      {/* Winner */}
-      {view.status === "FINISHED" ? (
+      {/* Winner — held back until the win/defeat cinematic has played. */}
+      {view.status === "FINISHED" && showEnd ? (
         <Modal>
-          <Trophy className="mx-auto h-12 w-12 text-ekyellow" />
-          <h3 className="mt-3 text-center font-display text-3xl font-black">
-            {view.winnerId === me ? "You survived! 🎉" : `${nameOf(view.winnerId)} wins`}
-          </h3>
-          <div className="mt-5 flex justify-center">
+          {view.winnerId === me ? (
+            <>
+              <div className="mx-auto h-28 w-28 overflow-hidden rounded-2xl border-[3px] border-ink cartoon-shadow">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={CHARACTERS.king} alt="" className="h-full w-full object-cover" />
+              </div>
+              <h3 className="mt-4 text-center font-display text-3xl font-black">You survived! 🎉</h3>
+              <p className="mt-1 text-center text-secondary">Last cat standing.</p>
+            </>
+          ) : (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={ANNOUNCEMENTS.gameOver} alt="Game over" className="mx-auto h-auto w-56" />
+              <h3 className="mt-3 text-center font-display text-2xl font-black">{nameOf(view.winnerId)} wins</h3>
+            </>
+          )}
+          <div className="mt-6 flex justify-center">
             <a href="/" className={primaryBtn}>
               Back to home
             </a>

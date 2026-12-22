@@ -39,6 +39,17 @@ export const BACKGROUNDS = {
 
 export const ANNOUNCEMENTS = {
   yourTurn: "/assets/announcements/your-turn.png",
+  danger: "/assets/announcements/danger.png",
+  exploding: "/assets/announcements/exploding.png",
+  eliminated: "/assets/announcements/eliminated.png",
+  doubleTurn: "/assets/announcements/double-turn.png",
+  finalPlayer: "/assets/announcements/final-player.png",
+  gameOver: "/assets/announcements/game-over.png",
+} as const;
+
+/** Transparent effect sprites sliced from the FX sheets. */
+export const FX_SPRITES = {
+  explosion: "/assets/fx/explosion.png",
 } as const;
 
 /**
