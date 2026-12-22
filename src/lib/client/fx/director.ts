@@ -86,6 +86,15 @@ export function deriveFxEvents(prev: FxSnapshot, next: FxSnapshot, meId: string)
       out.push({ id: `double:${next.discardId}`, kind: "comboDouble", priority: "cinematic", ttl: 2200, cardType: t, mine });
     } else if (t && isCat(t) && next.alive === prev.alive && delta === 3) {
       out.push({ id: `triple:${next.discardId}`, kind: "comboTriple", priority: "cinematic", ttl: 2400, cardType: t, mine });
+    } else if (t && isCat(t) && next.alive === prev.alive && delta >= 4) {
+      // Five different cats dumped at once: the "raid the discard" combo.
+      out.push({ id: `five:${next.discardId}`, kind: "comboFive", priority: "cinematic", ttl: 2400, cardType: t, mine });
+    } else if (t === "SEE_THE_FUTURE") {
+      // The player who played it gets the crystal-ball reveal (GameTable);
+      // everyone else gets a short cut-in so the play is legible to them too.
+      if (!mine) {
+        out.push({ id: `future:${next.discardId}`, kind: "seeFuture", priority: "cinematic", ttl: 1800, mine });
+      }
     } else if (t && t !== "EXPLODING_KITTEN") {
       const kind =
         t === "SHUFFLE"

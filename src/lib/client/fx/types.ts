@@ -19,8 +19,10 @@ export type FxKind =
   | "shuffle"
   | "favor"
   | "skip"
+  | "seeFuture"
   | "comboDouble"
   | "comboTriple"
+  | "comboFive"
   | "turnStart"
   | "victory";
 

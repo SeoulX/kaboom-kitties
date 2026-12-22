@@ -19,8 +19,10 @@ const VOICE_FOR: Partial<Record<FxKind, VoiceName>> = {
   nope: "nope",
   shuffle: "shuffle",
   favor: "favor",
+  seeFuture: "future",
   comboDouble: "double",
   comboTriple: "triple",
+  comboFive: "triple",
 };
 import {
   Confetti,
@@ -141,6 +143,20 @@ function Cinematic({ e }: { e: FxEvent }) {
       />
     );
   }
+  if (e.kind === "seeFuture") {
+    return (
+      <>
+        <Sparkles color="#C780FA" />
+        <CutIn
+          img={CHARACTERS.wizard}
+          title="See the Future!"
+          subtitle="Peeking the deck"
+          color={CARD_VISUALS.SEE_THE_FUTURE.accent}
+          from="left"
+        />
+      </>
+    );
+  }
   if (e.kind === "comboDouble") {
     const img = (e.cardType && CAT_CHARACTER[e.cardType]) || CHARACTERS.cool;
     return (
@@ -159,6 +175,16 @@ function Cinematic({ e }: { e: FxEvent }) {
         <Sparkles color="#C780FA" />
         <CutIn img={img} title="Triple Cat Combo!" subtitle="Steal activated" color="#E84A91" from="left" />
         <TransferCard toMe={!!e.mine} />
+      </>
+    );
+  }
+  if (e.kind === "comboFive") {
+    const img = (e.cardType && CAT_CHARACTER[e.cardType]) || CHARACTERS.king;
+    return (
+      <>
+        <ImpactBurst color="#FFC93C" size={480} />
+        <Sparkles color="#FFC93C" />
+        <CutIn img={img} title="Five Card Combo!" subtitle="Raid the discard" color="#FF8A3C" from="right" />
       </>
     );
   }
@@ -286,10 +312,10 @@ export function FxStage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="pointer-events-none fixed inset-0 z-30 grid place-items-center"
+            className="pointer-events-none fixed inset-x-0 top-[13vh] z-30 flex justify-center"
           >
             <motion.div
-              initial={{ scale: 0.8, y: 14, rotate: -2 }}
+              initial={{ scale: 0.8, y: -14, rotate: -2 }}
               animate={{ scale: 1, y: 0, rotate: 0 }}
               exit={{ scale: 0.9, opacity: 0 }}
               transition={{ type: "spring", stiffness: 320, damping: 18 }}
@@ -299,12 +325,12 @@ export function FxStage() {
                 <img
                   src={ANNOUNCEMENTS.yourTurn}
                   alt="Your turn"
-                  className="h-auto w-[min(72vw,460px)] drop-shadow-[0_6px_0_rgba(37,37,37,0.25)]"
+                  className="h-auto w-[min(46vw,260px)] drop-shadow-[0_6px_0_rgba(37,37,37,0.25)]"
                 />
               ) : (
-                <div className="rounded-2xl border-[4px] border-ink bg-ivory/95 px-9 py-3 cartoon-shadow">
+                <div className="rounded-2xl border-[4px] border-ink bg-ivory/95 px-7 py-2.5 cartoon-shadow">
                   <p
-                    className="font-display text-4xl font-black uppercase text-ink sm:text-5xl"
+                    className="font-display text-2xl font-black uppercase text-ink sm:text-3xl"
                     style={{ WebkitTextStroke: "1px #252525" }}
                   >
                     {`${turnBanner.byName ?? "Player"}'s Turn`}
@@ -373,10 +399,14 @@ function reducedLabel(e: FxEvent): string {
       return "Shuffle";
     case "skip":
       return "Skip";
+    case "seeFuture":
+      return "See the Future";
     case "comboDouble":
       return "Double Trouble";
     case "comboTriple":
       return "Triple Cat Combo";
+    case "comboFive":
+      return "Five Card Combo";
     case "victory":
       return e.won ? "Victory" : "Eliminated";
     default:

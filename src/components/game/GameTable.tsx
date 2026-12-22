@@ -18,6 +18,10 @@ import { api, GameStateResponse } from "@/lib/client/api";
 
 const PLAYABLE_SINGLES: CardType[] = ["SKIP", "ATTACK", "SHUFFLE", "SEE_THE_FUTURE", "FAVOR"];
 
+// TEMP: turn timer / auto-draw disabled while we iterate on the UI.
+// Set back to true to re-enable the countdown and auto-draw on expiry.
+const TIMER_ENABLED = false;
+
 // The sound a newly discarded card makes. Cat cards and anything else just land.
 function soundForCard(type: CardType): SfxName {
   switch (type) {
@@ -69,6 +73,31 @@ export function GameTable({
   const [drawFx, setDrawFx] = useState(0);
   const prevDeck = useRef(view.deckCount);
   const { playSfx, setMusic } = useAudio();
+
+  // Fan sizing: measure the hand area and viewport so the card fan always fits
+  // on screen no matter how many cards are held (no more off-edge overflow).
+  const fanRef = useRef<HTMLDivElement>(null);
+  const [fanW, setFanW] = useState(0);
+  const [vpH, setVpH] = useState(0);
+  useEffect(() => {
+    const measure = () => {
+      setVpH(window.innerHeight);
+      if (fanRef.current) setFanW(fanRef.current.clientWidth);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (ro && fanRef.current) ro.observe(fanRef.current);
+    return () => {
+      window.removeEventListener("resize", measure);
+      ro?.disconnect();
+    };
+  }, []);
+
+  // Never leave a card stuck enlarged: clear hover if that card left the hand.
+  useEffect(() => {
+    if (hovered && !hand.some((c) => c.id === hovered)) setHovered(null);
+  }, [hand, hovered]);
 
   // Fire the "card lifts off the deck" animation whenever the deck shrinks.
   useEffect(() => {
@@ -358,12 +387,14 @@ export function GameTable({
               <span className="text-ekpurple">{view.status.replaceAll("_", " ").toLowerCase()}</span>
             )}
           </div>
-          <TurnTimer
-            active={isMyTurn && !busy}
-            resetKey={`${view.currentPlayerId}-${data.version}`}
-            seconds={20}
-            onExpire={() => act({ type: "DRAW_CARD" })}
-          />
+          {TIMER_ENABLED ? (
+            <TurnTimer
+              active={isMyTurn && !busy}
+              resetKey={`${view.currentPlayerId}-${data.version}`}
+              seconds={20}
+              onExpire={() => act({ type: "DRAW_CARD" })}
+            />
+          ) : null}
         </div>
         {err ? <p className="text-sm font-bold text-ekred">⚠ {err}</p> : null}
       </div>
@@ -392,41 +423,60 @@ export function GameTable({
         </div>
       ) : null}
 
-      {/* My hand — a big fan, vertically centered, that lifts a card on hover */}
-      <div className="relative flex flex-1 items-center justify-center px-6 py-8">
+      {/* My hand — a fan that tightens to always fit the screen, lifts on hover */}
+      <div
+        ref={fanRef}
+        className="relative flex flex-1 items-center justify-center px-6 py-8"
+        onMouseLeave={() => setHovered(null)}
+      >
         <div className="flex items-end justify-center" style={{ perspective: "1200px" }}>
-          {hand.map((c, i) => {
-            const canPlay =
-              isMyTurn && (CAT_CARD_TYPES.includes(c.type) || PLAYABLE_SINGLES.includes(c.type));
-            const mid = (hand.length - 1) / 2;
-            const offset = i - mid;
-            const isHov = hovered === c.id;
-            const transform = isHov
-              ? "translateY(-10%) rotate(0deg) scale(1.5)"
-              : `translateY(${Math.abs(offset) * 1.4}%) rotate(${offset * 4}deg)`;
-            return (
-              <div
-                key={c.id}
-                onMouseEnter={() => setHovered(c.id)}
-                onMouseLeave={() => setHovered((h) => (h === c.id ? null : h))}
-                className="-ml-[4vh] origin-bottom transition-transform duration-200 ease-out first:ml-0"
-                style={{ transform, zIndex: isHov ? 50 : i }}
-              >
-                <PlayingCard
-                  type={c.type}
-                  size="xl"
-                  selected={selected.has(c.id)}
-                  disabled={!canPlay}
-                  onClick={canPlay ? () => onCardClick(c) : undefined}
-                />
-              </div>
-            );
-          })}
+          {(() => {
+            const n = hand.length;
+            // Card width (xl = 26vh tall, 150/216 aspect) in px, from the viewport.
+            const cardW = (vpH || 800) * 0.26 * (150 / 216);
+            const avail = (fanW ? fanW - 48 : 1200) * 0.98;
+            // Advance between adjacent cards: a loose fan when there's room,
+            // tightening (more overlap) as the hand grows so it never overflows.
+            const preferredStep = cardW * 0.56;
+            const step =
+              n > 1
+                ? Math.max(cardW * 0.16, Math.min(preferredStep, (avail - cardW) / (n - 1)))
+                : 0;
+            const overlap = cardW - step; // how far to pull each card left
+            const mid = (n - 1) / 2;
+            const spreadDeg = Math.min(4, 42 / Math.max(1, n)); // flatten arc when crowded
+            return hand.map((c, i) => {
+              const canPlay =
+                isMyTurn && (CAT_CARD_TYPES.includes(c.type) || PLAYABLE_SINGLES.includes(c.type));
+              const offset = i - mid;
+              const isHov = hovered === c.id;
+              const transform = isHov
+                ? "translateY(-16%) rotate(0deg) scale(1.32)"
+                : `translateY(${Math.abs(offset) * 1.1}%) rotate(${offset * spreadDeg}deg)`;
+              return (
+                <div
+                  key={c.id}
+                  onMouseEnter={() => setHovered(c.id)}
+                  onMouseLeave={() => setHovered((h) => (h === c.id ? null : h))}
+                  className="origin-bottom transition-transform duration-200 ease-out"
+                  style={{ transform, zIndex: isHov ? 50 : i, marginLeft: i === 0 ? 0 : -overlap }}
+                >
+                  <PlayingCard
+                    type={c.type}
+                    size="xl"
+                    selected={selected.has(c.id)}
+                    disabled={!canPlay}
+                    onClick={canPlay ? () => onCardClick(c) : undefined}
+                  />
+                </div>
+              );
+            });
+          })()}
         </div>
 
         <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 text-center text-sm font-semibold text-ink drop-shadow-[0_1px_1px_rgba(255,255,255,0.7)]">
           {isMyTurn
-            ? "Your turn: play a card, or tap the deck to draw. Auto-draws when the timer runs out."
+            ? `Your turn: play a card, or tap the deck to draw.${TIMER_ENABLED ? " Auto-draws when the timer runs out." : ""}`
             : "Hover a card to read it."}
         </p>
       </div>
